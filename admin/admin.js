@@ -1,4 +1,5 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=3';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=4';
+import { readXlsx, rosterFrom } from '../shared/xlsx.js?v=4';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', roster: [], ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -74,7 +75,7 @@ function draw() {
   m.innerHTML = `<div class="tabs" id="tabs">${T.map(([k, n]) => `<button class="btn ${S.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}
     <span class="grow"></span><select id="ysel" aria-label="학년도">${S.years.map(y => `<option ${y === S.y ? 'selected' : ''} value="${y}">${y}학년도</option>`).join('')}</select></div>
     ${S.y !== S.now ? '<p class="warn">지난 학년도예요. 보기와 소개장 관리만 할 수 있어요.</p>' : ''}<div id="b"></div>`;
-  $('#tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; draw(); });
+  $('#tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.xmsg = ''; draw(); });
   $('#ysel').onchange = run(e => openYear(e.target.value));
   ({ list: tabList, ans: tabAns, intro: tabIntro, set: tabSet })[S.tab]($('#b'));
 }
@@ -86,7 +87,8 @@ function tabList(b) {
   b.innerHTML = `${cur ? `<div class="card row"><div class="grow"><h2>${S.year.open ? '지금 쓰는 중이에요' : '아직 닫혀 있어요'}</h2><p class="mut" style="margin:4px 0 0">${S.year.open ? '학생이 글을 쓰고 고칠 수 있어요.' : '열기를 누르면 학생이 쓸 수 있어요.'}</p></div><button class="btn ${S.year.open ? '' : 'pri'}" id="open">${S.year.open ? '쓰기 닫기' : '쓰기 열기'}</button></div>` : ''}
     <h2 style="margin:26px 0 10px">${S.roster.length}명 중 ${full}명 완성</h2>
     ${S.roster.map(p => `<div class="ros"><b>${esc(p.name)}</b><div class="meter"><i style="width:${count(p.key) / qs().length * 100}%"></i></div><span>${count(p.key)}/${qs().length}</span><div class="row"><button class="btn sm" data-see="${p.key}">글 보기</button><button class="btn sm" data-reset="${p.key}" ${p.joined ? '' : 'disabled'}>${p.joined ? '비번 초기화' : '아직 안 들어옴'}</button>${cur ? `<button class="btn sm" data-del="${p.key}">빼기</button>` : ''}</div></div>`).join('') || '<p class="mut">명단을 넣으면 학생이 들어올 수 있어요.</p>'}
-    ${cur ? `<div class="card" style="margin-top:26px"><h2>명단 넣기</h2><p style="margin-top:8px">한 줄에 한 명씩 붙여넣어요. 이미 있는 이름은 그대로 둬요. 이름이 같으면 뒤에 번호를 붙여요. 예: 김하늘3</p><textarea id="names" rows="6" aria-label="학생 이름"></textarea><div class="row" style="margin-top:12px"><button class="btn pri" id="add">명단에 넣기</button></div></div>` : ''}`;
+    ${cur ? `<div class="card" style="margin-top:26px"><h2>엑셀로 명단 넣기</h2><p style="margin-top:8px">기준 엑셀에 이름을 채워 올리면 바로 들어가요. 이미 있는 학생의 글과 비번은 그대로예요.</p><div class="row"><a class="btn" href="./roster.xlsx?v=4" download="명단_기준.xlsx">기준 엑셀 받기</a><button class="btn pri" id="xup" ${S.xbusy ? 'disabled' : ''}>엑셀 올리기</button><input type="file" id="xf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div><p id="xmsg" role="status" style="margin:12px 0 0" class="${S.xmsg ? 'warn' : ''}">${esc(S.xmsg || (S.xbusy ? '명단을 넣는 중이에요…' : ''))}</p></div>
+    <div class="card"><h2>직접 적어 넣기</h2><p style="margin-top:8px">한 줄에 한 명씩 붙여넣어요. 이미 있는 이름은 그대로 둬요. 이름이 같으면 뒤에 번호를 붙여요. 예: 김하늘3</p><textarea id="names" rows="6" aria-label="학생 이름"></textarea><div class="row" style="margin-top:12px"><button class="btn pri" id="add">명단에 넣기</button></div></div>` : ''}`;
   on('#open', 'onclick', async () => {
     if (!S.year.open && !S.roster.length) return toast('명단을 먼저 넣어 주세요', true);
     const o = !S.year.open; await F.updateDoc(at.year(S.y), { open: o }); toast(o ? '열었어요' : '닫았어요');
@@ -99,6 +101,18 @@ function tabList(b) {
     for (const name of L) { const key = await keyOf(name); if (S.roster.some(p => p.key === key)) continue; bt.set(at.person(S.y, key), { name, n: ++base, gen: 0, joined: false }); n++; }
     await bt.commit(); document.activeElement?.blur(); $('#names').value = ''; draw(); toast(`${n}명을 넣었어요`);
   });
+  on('#xup', 'onclick', () => $('#xf').click());
+  on('#xf', 'onchange', async e => {
+    const f = e.files[0], y = S.y; if (!f || S.xbusy) return;
+    // 안내 문구는 S에 두어서, 그사이 화면이 새로 그려져도 남음
+    S.xbusy = true; S.xmsg = ''; draw();
+    try {
+      const r = await addList(y, rosterFrom(await readXlsx(f), cleanName));
+      S.xmsg = `${r.add}명을 새로 넣었어요.${r.same ? ` ${r.same}명은 이미 있어서 그대로 뒀어요.` : ''}${r.gone.length ? ` 엑셀에 없는 학생: ${r.gone.join(', ')}. 전학 갔으면 위에서 빼 주세요.` : ''}`;
+      toast(`${r.add}명을 넣었어요`);
+    } catch (x) { console.error(x); S.xmsg = `넣지 않았어요. ${x.say || errMsg(x)}`; }
+    finally { S.xbusy = false; if (S.tab === 'list') draw(); }
+  });
   on('[data-see]', 'onclick', e => { S.tab = 'ans'; S.mode = 'p'; S.who = S.roster.findIndex(p => p.key === e.dataset.see); draw(); });
   on('[data-reset]', 'onclick', async e => {
     const p = S.roster.find(x => x.key === e.dataset.reset);
@@ -110,6 +124,19 @@ function tabList(b) {
     if (!await ask(`${p.name} 학생을 명단에서 뺄까요?${n ? `\n쓴 글 ${n}개도 함께 지워지고 되돌릴 수 없어요.` : ''}`, { ok: '빼기', danger: true })) return;
     const bt = F.writeBatch(db); qs().forEach(q => of(p.key, q.id) && bt.delete(at.answer(S.y, p.key, q.id))); bt.delete(at.person(S.y, p.key)); await bt.commit(); toast('뺐어요');
   });
+}
+
+// 엑셀 명단: 새 학생만 더하고, 이미 있는 학생은 번호만 맞춤
+async function addList(y, L) {
+  const have = new Map(S.roster.map(p => [p.key, p])), bt = F.writeBatch(db), seen = new Set();
+  let add = 0, last = Math.max(0, ...S.roster.map(p => p.n), ...L.map(p => p.n || 0));
+  for (const p of L) {
+    const key = await keyOf(p.name), old = have.get(key); seen.add(key);
+    if (!old) { bt.set(at.person(y, key), { name: p.name, n: p.n ?? ++last, gen: 0, joined: false }); add++; }
+    else if (p.n && old.n !== p.n) bt.update(at.person(y, key), { n: p.n });
+  }
+  await bt.commit();
+  return { add, same: L.length - add, gone: S.roster.filter(p => !seen.has(p.key)).map(p => p.name) };
 }
 
 /* ---------- 답 보기 ---------- */

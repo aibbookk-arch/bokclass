@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=3">
+<link rel="stylesheet" href="../shared/style.css?v=4">
 <style>
 .notice{font-size:19px;line-height:1.85;white-space:pre-wrap}.notice::first-line{font-weight:700;font-size:23px}
 .steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 0 24px}.steps button{height:44px;border:2px solid #7c869c;border-radius:10px;background:#fff;font:700 17px 'Noto Sans KR',sans-serif;color:var(--ink);cursor:pointer}.steps .ok{background:var(--y);border-color:var(--ink)}.steps .cur{outline:4px solid var(--b);outline-offset:1px}.steps button:disabled{background:#eceef3;color:#626b80;cursor:not-allowed}
@@ -17,7 +17,7 @@ textarea{font:700 24px/50px 'Gaegu','Noto Sans KR',sans-serif;min-height:224px;p
 <div class="bar"><b>우리 선생님을 소개합니다</b><span id="who"></span><a class="btn sm" href="../" style="color:var(--ink)">첫 화면</a></div>
 <main class="narrow" id="m"><p>여는 중이에요…</p></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText } from '../shared/app.js?v=3';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText } from '../shared/app.js?v=4';
 const m = $('#m'), S = { mine: {}, view: 'home', i: 0 };
 const home = () => location.replace('../?go=teacher');
 const Q = () => S.year.questions, done = () => Q().filter(q => S.mine[q.id]).length;
