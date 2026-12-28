@@ -78,6 +78,47 @@ service cloud.firestore {
       match /private/{id} {
         allow read, write: if admin();
       }
+
+      // 맞춤법 혼자 학습 기록: 자기 것만 읽고 씀. 지우는 것은 선생님만
+      match /spelling/{key} {
+        allow get: if admin() || (student(y) && key == myKey());
+        allow list, delete: if admin();
+        allow create, update: if admin()
+          || (student(y) && key == myKey()
+              && request.resource.data.keys().hasOnly(['lv', 'w', 't', 'boss', 'n', 'ok', 'v10', 'start', 'cards', 'at'])
+              && request.resource.data.cards is number
+              && request.resource.data.cards <= 20);
+      }
+
+      // 맞춤법 랭킹전: 접속 번호를 아는 우리 반 학생만 들어옴
+      match /rooms/{code} {
+        allow get: if admin() || student(y);
+        allow list, write: if admin();
+        match /ans/{key} {
+          function room() { return get(/databases/$(database)/documents/years/$(y)/rooms/$(code)).data; }
+          function newAns() { return request.resource.data.a.diff(resource.data.a); }
+          allow get: if admin() || (student(y) && key == myKey());
+          allow list, delete: if admin();
+          allow create: if admin()
+            || (student(y) && key == myKey()
+                && room().state in ['wait', 'q', 'show']
+                && request.resource.data.keys().hasOnly(['a'])
+                && request.resource.data.a.size() == 0);
+          // 지금 나온 문제에 한 번만 답할 수 있고, 낸 답은 못 바꿈
+          allow update: if admin()
+            || (student(y) && key == myKey()
+                && room().state == 'q'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a'])
+                && newAns().affectedKeys().hasOnly(['q' + string(room().i)])
+                && newAns().addedKeys().hasOnly(['q' + string(room().i)])
+                && newAns().changedKeys().size() == 0
+                && newAns().removedKeys().size() == 0);
+        }
+      }
+      // 대결과 랭킹전 결과: 전체 순위는 선생님만 봄
+      match /games/{id} {
+        allow read, write: if admin();
+      }
     }
 
     // 소개장: 공개한 것만 누구나 읽음

@@ -5,7 +5,7 @@ import * as A from '../lib/firebase-auth.js';
 import * as F from '../lib/firebase-firestore.js';
 export { A, F, firebaseConfig, initializeApp };
 
-export const VERSION = 4;
+export const VERSION = 5;
 export const ready = !!firebaseConfig.apiKey;
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +30,17 @@ export const at = {
   answer: (y, k, q) => F.doc(db, `years/${y}/answers/${k}_${q}`),
   shared: y => F.doc(db, `years/${y}/shared/all`),
   picks: y => F.doc(db, `years/${y}/private/picks`),
-  intro: y => F.doc(db, `intros/${y}`)
+  intro: y => F.doc(db, `intros/${y}`),
+  // 맞춤법
+  spells: y => F.collection(db, `years/${y}/spelling`),
+  spell: (y, k) => F.doc(db, `years/${y}/spelling/${k}`),
+  rooms: y => F.collection(db, `years/${y}/rooms`),
+  room: (y, c) => F.doc(db, `years/${y}/rooms/${c}`),
+  roomAnss: (y, c) => F.collection(db, `years/${y}/rooms/${c}/ans`),
+  roomAns: (y, c, k) => F.doc(db, `years/${y}/rooms/${c}/ans/${k}`),
+  rank: y => F.doc(db, `years/${y}/private/rank`),
+  games: y => F.collection(db, `years/${y}/games`),
+  game: (y, i) => F.doc(db, `years/${y}/games/${i}`)
 };
 
 /* ---------- 이름과 비번 ---------- */
