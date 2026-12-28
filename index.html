@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 반 배움터</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="shared/style.css?v=2">
+<link rel="stylesheet" href="shared/style.css?v=3">
 <style>
 .top{background:var(--y)}.top>div{max-width:1080px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:end}
 .top h1{padding-bottom:12px}.hi{padding:40px 0}.hi .card{border-color:var(--ink);max-width:440px;margin-top:18px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:14px;max-width:560px}.names .btn{padding:8px 6px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:480px;margin-top:20px}.who a{border:2px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);text-decoration:none;padding:26px 14px;text-align:center;font-size:15px;line-height:1.5}.who a b{display:block;font:400 34px/1.2 'Do Hyeon','Noto Sans KR',sans-serif;margin-bottom:6px}.who a:hover{background:var(--soft)}.who .stu{background:var(--b);border-color:var(--b);color:#fff}.who .stu:hover{background:#173f95}
 .apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .app{border:2px solid var(--ink);border-radius:18px;padding:24px;text-decoration:none;color:var(--ink);display:block;font-size:17px}.app h2{margin-bottom:8px}.app:hover{background:var(--soft)}.app.main{background:var(--b);color:#fff;border-color:var(--b)}.app.main:hover{background:#173f95}
 @media(max-width:700px){.top>div{grid-template-columns:minmax(0,1fr)}.top .door{display:none}}
@@ -19,45 +21,56 @@
 <a class="app" href="./intro/"><h2>소개장 보기</h2>선배들이 쓴 선생님 소개장을 읽어요. 로그인이 없어도 돼요.</a>
 </div></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, keyOf, cleanName, mailOf, passOf, local, toast, errMsg, DOOR } from './shared/app.js?v=2';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, mailOf, passOf, local, toast, errMsg, DOOR } from './shared/app.js?v=3';
 $('#door').innerHTML = DOOR;
 const box = $('#login'), next = new URLSearchParams(location.search).get('go') === 'teacher';
-let now, isNew = false;
-$('#go-teacher').onclick = e => { if (!ready || !me()) { e.preventDefault(); toast('먼저 이름과 비번으로 들어와 주세요'); $('#name')?.focus(); } };
+let now;
+$('#go-teacher').onclick = e => { if (!ready || !me()) { e.preventDefault(); toast('먼저 내 이름을 골라 들어와 주세요'); location.hash = 'student'; scrollTo(0, 0); } };
 
-function form() {
-  box.innerHTML = `<form class="card" id="f"><label for="name" style="margin-top:0">이름</label><input id="name" autocomplete="username" maxlength="20" required value="${esc(local.get('name') || '')}">
-    <label for="pin">비번 숫자 4자리</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-    <div id="again"></div><div class="row" style="margin-top:18px"><button class="btn pri grow" id="enter">들어가기</button></div>
-    <p class="mut" style="margin:12px 0 0">처음이면 쓰고 싶은 숫자 4개를 정해서 적어요.</p></form>`;
-  $('#name').oninput = () => { if (isNew) { isNew = false; $('#again').innerHTML = ''; } };
-  $('#f').onsubmit = enter;
+// 첫 화면: 학생 입구와 선생님 입구. 주소 끝이 #student면 학생 로그인 칸을 보여 줌
+function gate() {
+  if (location.hash === '#student') return form();
+  box.innerHTML = `<p style="margin:10px 0 0">누구인가요?</p><div class="who"><a class="stu" href="#student"><b>학생</b>내 이름을 골라 들어가요</a><a href="./admin/"><b>선생님</b>구글 계정으로 들어가요</a></div>`;
 }
-async function enter(e) {
-  e.preventDefault();
-  const name = cleanName($('#name').value), pin = $('#pin').value, b = $('#enter');
-  if (!name) return toast('이름을 적어 주세요', true);
-  if (!/^\d{4}$/.test(pin)) return toast('비번은 숫자 4자리예요', true);
-  b.disabled = true;
+async function form() {
+  box.innerHTML = '<p>명단을 여는 중이에요…</p>';
   try {
     now = (await F.getDoc(at.now())).data();
-    if (!now) { toast('아직 준비 중이에요. 선생님께 말씀해 주세요.', true); return; }
-    const key = await keyOf(name), p = (await F.getDoc(at.person(now.year, key))).data();
-    if (!p) { toast('명단에 없는 이름이에요. 이름을 다시 확인해 주세요.', true); return; }
+    const L = now ? (await F.getDocs(at.roster(now.year))).docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => a.n - b.n) : [];
+    if (location.hash !== '#student') return;
+    box.innerHTML = L.length
+      ? `<h2 style="margin-top:16px">내 이름을 골라요</h2><div class="names">${L.map(p => `<button class="btn" data-k="${p.key}">${esc(p.name)}</button>`).join('')}</div><p style="margin:16px 0 0"><a href="#">처음으로</a></p>`
+      : `<div class="card"><p>아직 명단이 없어요. 선생님께 말씀해 주세요.</p><a href="#">처음으로</a></div>`;
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => pinForm(b.dataset.k, b));
+  } catch (x) { box.innerHTML = '<div class="card"><p>명단을 열지 못했어요.</p><button class="btn" id="re">다시 열기</button></div>'; $('#re').onclick = form; toast(errMsg(x), true); }
+}
+// 비번 칸. 처음 들어오는 학생은 스스로 비번을 만듦
+const pinForm = async (key, b) => {
+  b.disabled = true;
+  let p;
+  try { p = (await F.getDoc(at.person(now.year, key))).data(); } catch (x) { toast(errMsg(x), true); }
+  b.disabled = false;
+  if (!p) return;
+  const pinBox = (id, label) => `<label for="${id}">${label}</label><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">`;
+  box.innerHTML = `<form class="card" id="f"><h2>${esc(p.name)}</h2>${p.joined ? pinBox('pin', '비번 숫자 4자리')
+    : `<p style="margin:10px 0 0">처음이네요! 나만 아는 비번을 만들어요. 다음에 들어올 때도 쓰니까 꼭 기억해요.</p>${pinBox('pin', '비번 만들기 (숫자 4자리)')}${pinBox('pin2', '한 번 더 적기')}`}
+    <div class="row" style="margin-top:18px"><button class="btn" type="button" id="other">다른 이름</button><button class="btn pri grow" id="enter">${p.joined ? '들어가기' : '비번 만들고 들어가기'}</button></div></form>`;
+  $('#other').onclick = form; $('#f').onsubmit = e => { e.preventDefault(); enter(key, p); }; $('#pin').focus();
+};
+async function enter(key, p) {
+  const pin = $('#pin').value, b = $('#enter');
+  if (!/^\d{4}$/.test(pin)) return toast('비번은 숫자 4자리예요', true);
+  if (!p.joined && $('#pin2').value !== pin) return toast('비번 두 개가 서로 달라요', true);
+  b.disabled = true;
+  try {
     const mail = mailOf(key, now.year, p.gen);
     if (p.joined) await A.signInWithEmailAndPassword(auth, mail, passOf(pin));
     else {
-      if (!isNew) {
-        isNew = true;
-        $('#again').innerHTML = `<label for="pin2">처음이네요! 비번을 한 번 더 적어요</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">`;
-        $('#pin2').focus(); return;
-      }
-      if ($('#pin2').value !== pin) { toast('비번 두 개가 서로 달라요', true); return; }
       try { await A.createUserWithEmailAndPassword(auth, mail, passOf(pin)); }
       catch (x) { if (x.code === 'auth/email-already-in-use') await A.signInWithEmailAndPassword(auth, mail, passOf(pin)); else throw x; }
       await F.updateDoc(at.person(now.year, key), { joined: true });
     }
-    local.set('name', name);
+    local.set('name', p.name);
     location.href = './teacher/';
   } catch (x) {
     toast(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(x.code) ? '비번이 달라요. 잊었으면 선생님께 말씀해 주세요.' : errMsg(x), true);
@@ -69,9 +82,10 @@ async function enter(e) {
     await whenAuth();
     now = (await F.getDoc(at.now())).data();
     if (me() && now && me().year !== now.year) await A.signOut(auth);   // 새 학년도가 되면 다시 로그인
-    if (!me()) { form(); if (next) toast('이름과 비번으로 들어와 주세요'); return; }
+    addEventListener('hashchange', () => { if (!me()) gate(); });
+    if (!me()) { if (next) history.replaceState(null, '', './#student'); gate(); if (next) toast('내 이름을 골라 들어와 주세요'); return; }
     box.innerHTML = `<div class="card"><h2>${esc(local.get('name') || '')}, 안녕!</h2><p style="margin:8px 0 16px">하고 싶은 것을 골라요.</p><button class="btn" id="out">나가기</button></div>`;
     $('#out').onclick = async () => { await A.signOut(auth); local.del('name'); location.href = './'; };
-  } catch (x) { form(); toast(errMsg(x), true); }
+  } catch (x) { gate(); toast(errMsg(x), true); }
 })();
 </script></body></html>

@@ -38,10 +38,11 @@ service cloud.firestore {
       allow get: if admin() || student(y);
       allow list, write: if admin();
 
-      // 명단: 이름을 정확히 아는 사람만 한 명씩 확인할 수 있고, 목록은 선생님만 봄
+      // 명단: 첫 화면에서 이름을 고르도록 올해 명단만 누구나 볼 수 있음. 지난 학년도 명단은 선생님만 봄
       match /roster/{key} {
         allow get: if true;
-        allow list, create, delete: if admin();
+        allow list: if admin() || get(/databases/$(database)/documents/settings/now).data.year == y;
+        allow create, delete: if admin();
         allow update: if admin()
           || (student(y) && key == myKey()
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joined']));

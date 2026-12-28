@@ -1,4 +1,4 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=2';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=3';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', roster: [], ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -262,7 +262,7 @@ export async function check() {
     await cannot('전체 글을 한꺼번에 못 읽는다', () => F.getDocs(F.collection(d2, `years/${y}/answers`)));
     await cannot('다른 학생 이름으로 못 쓴다', () => put(k2, 'q2', T));
     await cannot('2줄이 안 되면 저장되지 않는다', () => put(k1, 'q2', '짧은 글'));
-    await cannot('명단 전체를 못 본다', () => F.getDocs(F.collection(d2, `years/${y}/roster`)));
+    await cannot('올해가 아닌 명단은 못 본다', () => F.getDocs(F.collection(d2, `years/${y}/roster`)));
     await cannot('공개 전에는 전체 공개본을 못 본다', () => F.getDoc(D(`years/${y}/shared/all`)));
     await cannot('학생은 설정을 못 바꾼다', () => F.updateDoc(D(`years/${y}`), { open: false }));
     await F.updateDoc(at.year(y), { showAnswers: true });
