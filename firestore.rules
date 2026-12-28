@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 선생님: 설치 직후 관리자 화면에서 처음 로그인한 구글 계정 하나
+    function google() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function admin() {
+      return google()
+        && exists(/databases/$(database)/documents/settings/admin)
+        && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid;
+    }
+
+    // 학생: 로그인 주소가 "이름열쇠-학년도-초기화횟수@bokclass.app" 모양
+    function idParts() { return request.auth.token.email.split('[-@]'); }
+    function myKey() { return idParts()[0]; }
+    function yearDoc(y) { return get(/databases/$(database)/documents/years/$(y)).data; }
+    function student(y) {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.matches('^[0-9a-f]{20}-[0-9]{4}-[0-9]+@bokclass[.]app$')
+        && idParts()[1] == y
+        && idParts()[2] == string(get(/databases/$(database)/documents/years/$(y)/roster/$(myKey())).data.gen);
+    }
+
+    match /settings/now {
+      allow get: if true;
+      allow write: if admin();
+    }
+    match /settings/admin {
+      allow get: if google();
+      allow create: if google() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /years/{y} {
+      allow get: if admin() || student(y);
+      allow list, write: if admin();
+
+      // 명단: 이름을 정확히 아는 사람만 한 명씩 확인할 수 있고, 목록은 선생님만 봄
+      match /roster/{key} {
+        allow get: if true;
+        allow list, create, delete: if admin();
+        allow update: if admin()
+          || (student(y) && key == myKey()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joined']));
+      }
+
+      // 학생 글: 자기 것만 읽고 씀. 받는 중일 때만 쓸 수 있음
+      match /answers/{id} {
+        function mine() {
+          return student(y)
+            && yearDoc(y).open == true
+            && id == myKey() + '_' + request.resource.data.q
+            && request.resource.data.key == myKey()
+            && request.resource.data.keys().hasOnly(['key', 'q', 'text', 'hidden', 'at'])
+            && request.resource.data.q in ['q1','q2','q3','q4','q5','q6','q7','q8']
+            && request.resource.data.text is string
+            && request.resource.data.text.size() >= yearDoc(y).min
+            && request.resource.data.text.size() <= 300
+            && request.resource.data.at == request.time;
+        }
+        allow read: if admin() || (student(y) && resource.data.key == myKey());
+        allow create: if admin() || (mine() && request.resource.data.hidden == false);
+        allow update: if admin()
+          || (mine() && resource.data.key == myKey()
+              && request.resource.data.hidden == resource.data.hidden);
+        allow delete: if admin();
+      }
+
+      // 전체 공개본: 선생님이 공개를 켠 동안만 학생이 읽음
+      match /shared/{id} {
+        allow get: if admin() || (student(y) && yearDoc(y).showAnswers == true);
+        allow list, write: if admin();
+      }
+      match /private/{id} {
+        allow read, write: if admin();
+      }
+    }
+
+    // 소개장: 공개한 것만 누구나 읽음
+    match /intros/{y} {
+      allow read: if resource.data.public == true || admin();
+      allow write: if admin();
+    }
+  }
+}
