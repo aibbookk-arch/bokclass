@@ -1,4 +1,4 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=1';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=2';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', roster: [], ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -21,11 +21,28 @@ const start = run(async () => {
   const a = await F.getDoc(at.admin());
   if (!a.exists()) {
     m.innerHTML = `<h1>관리자를 정해요</h1><p style="margin:14px 0 20px"><b>${esc(auth.currentUser.email)}</b> 계정이 관리자가 돼요. 이 계정만 학생 글을 볼 수 있고, 나중에 이 화면에서 바꿀 수 없어요.</p><button class="btn pri" id="ok">이 계정을 관리자로 정하기</button>`;
-    $('#ok').onclick = run(async () => { await F.setDoc(at.admin(), { uid: auth.currentUser.uid, at: F.serverTimestamp() }); start(); }); return;
+    $('#ok').onclick = run(async () => {
+      const ok = $('#ok'); ok.disabled = true; ok.textContent = '등록하고 있어요…';
+      // 이미 등록됐으면(두 번 누름) 거절되므로, 거절돼도 start가 다시 확인함
+      try { await F.setDoc(at.admin(), { uid: auth.currentUser.uid, at: F.serverTimestamp() }); }
+      catch (x) { if (!(await F.getDoc(at.admin())).exists()) { ok.disabled = false; ok.textContent = '이 계정을 관리자로 정하기'; throw x; } }
+      start();
+    }); return;
   }
   if (a.data().uid !== auth.currentUser.uid) { m.innerHTML = '<h1>관리자 계정이 아니에요</h1><p>처음에 정한 구글 계정으로 다시 로그인해 주세요.</p>'; return; }
   let now = (await F.getDoc(at.now())).data();
-  if (!now) { await makeYear(schoolYear(), null); now = (await F.getDoc(at.now())).data(); }
+  if (!now) {
+    m.innerHTML = '<h1>처음 준비를 하고 있어요</h1><p>잠깐만 기다려 주세요.</p>';
+    // 관리자로 막 등록한 직후에는 서버가 몇 초 늦게 알아볼 수 있음
+    for (let i = 0; ; i++) {
+      try { await makeYear(schoolYear(), null); break; }
+      catch (x) {
+        if (x?.code !== 'permission-denied' || i >= 7) { m.innerHTML = '<h1>준비가 끝나지 않았어요</h1><p>잠시 뒤에 이 화면을 새로고침해 주세요.</p>'; throw x; }
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+    now = (await F.getDoc(at.now())).data();
+  }
   S.now = now.year; await openYear(now.year);
 });
 $('#out').onclick = async () => { S.offs.forEach(f => f()); await A.signOut(auth); location.reload(); };
