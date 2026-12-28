@@ -1,5 +1,5 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=5';
-import { readXlsx, rosterFrom } from '../shared/xlsx.js?v=5';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, cleanName, mailOf, passOf, toast, ask, errMsg, schoolYear, QUESTIONS, NOTICE, introHTML } from '../shared/app.js?v=6';
+import { readXlsx, rosterFrom } from '../shared/xlsx.js?v=6';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', roster: [], ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -73,7 +73,7 @@ function draw() {
   $('#yr').textContent = `${S.y}학년도 ${S.year.className}`;
   const T = [['list', '명단과 진행'], ['ans', '답 보기'], ['intro', '소개장'], ['set', '설정']];
   m.innerHTML = `<div class="tabs" id="tabs">${T.map(([k, n]) => `<button class="btn ${S.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}
-    <a class="btn" href="./spelling/">맞춤법</a><span class="grow"></span><select id="ysel" aria-label="학년도">${S.years.map(y => `<option ${y === S.y ? 'selected' : ''} value="${y}">${y}학년도</option>`).join('')}</select></div>
+    <span class="grow"></span><select id="ysel" aria-label="학년도">${S.years.map(y => `<option ${y === S.y ? 'selected' : ''} value="${y}">${y}학년도</option>`).join('')}</select></div>
     ${S.y !== S.now ? '<p class="warn">지난 학년도예요. 보기와 소개장 관리만 할 수 있어요.</p>' : ''}<div id="b"></div>`;
   $('#tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.xmsg = ''; draw(); });
   $('#ysel').onchange = run(e => openYear(e.target.value));
@@ -87,7 +87,7 @@ function tabList(b) {
   b.innerHTML = `${cur ? `<div class="card row"><div class="grow"><h2>${S.year.open ? '지금 쓰는 중이에요' : '아직 닫혀 있어요'}</h2><p class="mut" style="margin:4px 0 0">${S.year.open ? '학생이 글을 쓰고 고칠 수 있어요.' : '열기를 누르면 학생이 쓸 수 있어요.'}</p></div><button class="btn ${S.year.open ? '' : 'pri'}" id="open">${S.year.open ? '쓰기 닫기' : '쓰기 열기'}</button></div>` : ''}
     <h2 style="margin:26px 0 10px">${S.roster.length}명 중 ${full}명 완성</h2>
     ${S.roster.map(p => `<div class="ros"><b>${esc(p.name)}</b><div class="meter"><i style="width:${count(p.key) / qs().length * 100}%"></i></div><span>${count(p.key)}/${qs().length}</span><div class="row"><button class="btn sm" data-see="${p.key}">글 보기</button><button class="btn sm" data-reset="${p.key}" ${p.joined ? '' : 'disabled'}>${p.joined ? '비번 초기화' : '아직 안 들어옴'}</button>${cur ? `<button class="btn sm" data-del="${p.key}">빼기</button>` : ''}</div></div>`).join('') || '<p class="mut">명단을 넣으면 학생이 들어올 수 있어요.</p>'}
-    ${cur ? `<div class="card" style="margin-top:26px"><h2>엑셀로 명단 넣기</h2><p style="margin-top:8px">기준 엑셀에 이름을 채워 올리면 바로 들어가요. 이미 있는 학생의 글과 비번은 그대로예요.</p><div class="row"><a class="btn" href="./roster.xlsx?v=5" download="명단_기준.xlsx">기준 엑셀 받기</a><button class="btn pri" id="xup" ${S.xbusy ? 'disabled' : ''}>엑셀 올리기</button><input type="file" id="xf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div><p id="xmsg" role="status" style="margin:12px 0 0" class="${S.xmsg ? 'warn' : ''}">${esc(S.xmsg || (S.xbusy ? '명단을 넣는 중이에요…' : ''))}</p></div>
+    ${cur ? `<div class="card" style="margin-top:26px"><h2>엑셀로 명단 넣기</h2><p style="margin-top:8px">기준 엑셀에 이름을 채워 올리면 바로 들어가요. 이미 있는 학생의 글과 비번은 그대로예요.</p><div class="row"><a class="btn" href="./roster.xlsx?v=6" download="명단_기준.xlsx">기준 엑셀 받기</a><button class="btn pri" id="xup" ${S.xbusy ? 'disabled' : ''}>엑셀 올리기</button><input type="file" id="xf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div><p id="xmsg" role="status" style="margin:12px 0 0" class="${S.xmsg ? 'warn' : ''}">${esc(S.xmsg || (S.xbusy ? '명단을 넣는 중이에요…' : ''))}</p></div>
     <div class="card"><h2>직접 적어 넣기</h2><p style="margin-top:8px">한 줄에 한 명씩 붙여넣어요. 이미 있는 이름은 그대로 둬요. 이름이 같으면 뒤에 번호를 붙여요. 예: 김하늘3</p><textarea id="names" rows="6" aria-label="학생 이름"></textarea><div class="row" style="margin-top:12px"><button class="btn pri" id="add">명단에 넣기</button></div></div>` : ''}`;
   on('#open', 'onclick', async () => {
     if (!S.year.open && !S.roster.length) return toast('명단을 먼저 넣어 주세요', true);
@@ -121,7 +121,7 @@ function tabList(b) {
   });
   on('[data-del]', 'onclick', async e => {
     const p = S.roster.find(x => x.key === e.dataset.del), n = count(p.key);
-    if (!await ask(`${p.name} 학생을 명단에서 뺄까요?\n${n ? `쓴 글 ${n}개와 ` : ''}맞춤법 기록도 함께 지워지고 되돌릴 수 없어요.`, { ok: '빼기', danger: true })) return;
+    if (!await ask(`${p.name} 학생을 명단에서 뺄까요?\n${n ? `쓴 글 ${n}개와 ` : ''}맞춤법 앱의 기록도 함께 지워지고 되돌릴 수 없어요.`, { ok: '빼기', danger: true })) return;
     const bt = F.writeBatch(db); qs().forEach(q => of(p.key, q.id) && bt.delete(at.answer(S.y, p.key, q.id))); bt.delete(at.spell(S.y, p.key)); bt.delete(at.person(S.y, p.key)); await bt.commit(); toast('뺐어요');
   });
 }
@@ -224,7 +224,7 @@ function tabSet(b) {
   b.innerHTML = `<div class="card"><h2>학생에게 전체 글 공개</h2><p style="margin:8px 0">${y.showAnswers ? `지금 공개 중이에요. 이름은 ${y.showNames ? '보여요' : '가려져 있어요'}. 공개한 뒤에 쓰거나 고친 글은 다시 공개해야 보여요.` : '지금은 선생님만 볼 수 있어요. 숨긴 글은 공개해도 보이지 않아요.'}</p><label class="check"><input type="checkbox" id="nm" ${y.showNames ? 'checked' : ''}>이름도 함께 보여 주기</label><div class="row"><button class="btn pri" id="pa">${y.showAnswers ? '최신 글로 다시 공개' : '전체 글 공개하기'}</button>${y.showAnswers ? '<button class="btn" id="ph">공개 끄기</button>' : ''}</div></div>
     <div class="card"><h2>반과 글자 수</h2><label for="cn">학년과 반</label><input id="cn" maxlength="30" value="${esc(y.className)}" placeholder="예: 6학년 7반"><label for="mn">2줄로 볼 글자 수</label><input id="mn" type="number" min="10" max="150" value="${y.min}"><label for="nt">쓰기 전 안내문</label><textarea id="nt" rows="12">${esc(y.notice)}</textarea><div class="row" style="margin-top:14px"><button class="btn pri" id="sv">저장</button></div></div>
     <details class="card"><summary style="font:24px 'Do Hyeon',sans-serif;cursor:pointer">질문 바꾸기</summary><p class="mut" style="margin-top:10px">학생이 쓰기 시작한 뒤에는 뜻이 달라지게 바꾸지 말아 주세요.</p>${qs().map((q, i) => `<div class="qed"><label for="q-${i}">${i + 1}번 질문</label><input id="q-${i}" maxlength="60" value="${esc(q.q)}"><label for="s-${i}">시작하는 말</label><input id="s-${i}" maxlength="40" value="${esc(q.s)}"><label for="h-${i}">도움 질문</label><input id="h-${i}" maxlength="100" value="${esc(q.h)}"><label for="t-${i}">소개장 제목</label><input id="t-${i}" maxlength="30" value="${esc(q.t)}"></div>`).join('')}<div class="row" style="margin-top:14px"><button class="btn pri" id="sq">질문 저장</button></div></details>
-    <div class="card"><h2>백업과 새 학년도</h2><p style="margin:8px 0 14px">백업 파일에는 학생 이름과 글이 들어 있어요. 안전한 곳에 보관해 주세요.</p><div class="row"><button class="btn" id="bk">백업 파일 받기</button>${cur ? `<button class="btn" id="ny">${+S.y + 1}학년도 만들기</button>` : ''}<button class="btn" id="rm">학생 이름과 글 지우기</button></div></div>
+    <div class="card"><h2>백업과 새 학년도</h2><p style="margin:8px 0 14px">백업 파일에는 학생 이름과 글이 들어 있어요. 안전한 곳에 보관해 주세요.</p><div class="row"><button class="btn" id="bk">백업 파일 받기</button>${cur ? `<button class="btn" id="ny">${+S.y + 1}학년도 만들기</button>` : ''}<button class="btn" id="rm">학생 글 지우기</button></div></div>
     <div class="card"><h2>설치 점검</h2><p style="margin:8px 0 14px">시험용 학생 두 명으로 저장과 잠금이 제대로 되는지 확인하고, 끝나면 지워요. 설치한 날 한 번 눌러 주세요.</p><button class="btn" id="ck">점검하기</button><div id="ckr" role="status"></div></div>`;
   const upd = (d, msg) => F.updateDoc(at.year(S.y), d).then(() => { Object.assign(S.year, d); draw(); toast(msg); });
   on('#pa', 'onclick', async () => {
@@ -249,10 +249,9 @@ function tabSet(b) {
   });
   on('#rm', 'onclick', async () => {
     const w = `${S.y} 지우기`;
-    if (!await ask(`${S.y}학년도의 학생 이름과 글, 맞춤법 기록을 모두 지워요.\n소개장은 남아요. 되돌릴 수 없으니 백업을 먼저 받아 주세요.\n지우려면 아래에 "${w}"라고 적어 주세요.`, { ok: '모두 지우기', danger: true, type: w })) return;
-    const more = []; for (const c of [at.spells(S.y), at.games(S.y)]) (await F.getDocs(c)).forEach(d => more.push(d.ref));
-    for (const r of (await F.getDocs(at.rooms(S.y))).docs) { (await F.getDocs(at.roomAnss(S.y, r.id))).forEach(d => more.push(d.ref)); more.push(r.ref); }
-    const refs = [...more, at.rank(S.y), ...S.roster.map(p => at.person(S.y, p.key)), ...Object.keys(S.ans).map(i => F.doc(at.answers(S.y), i)), at.shared(S.y), at.picks(S.y)];
+    if (!await ask(`${S.y}학년도의 학생 글을 모두 지워요.\n소개장은 남아요. 맞춤법 앱의 기록은 그 앱에서 지워요. 되돌릴 수 없으니 백업을 먼저 받아 주세요.\n지우려면 아래에 "${w}"라고 적어 주세요.`, { ok: '모두 지우기', danger: true, type: w })) return;
+    const names = await ask('학생 명단도 지울까요?\n명단은 맞춤법 앱과 같이 써서, 지우면 학생들이 맞춤법 앱에도 들어갈 수 없어요.', { ok: '명단도 지우기', no: '명단은 두기', danger: true });
+    const refs = [...(names ? S.roster.map(p => at.person(S.y, p.key)) : []), ...Object.keys(S.ans).map(i => F.doc(at.answers(S.y), i)), at.shared(S.y), at.picks(S.y)];
     await F.updateDoc(at.year(S.y), { open: false, showAnswers: false });
     // 소개장 문장은 남기되 누가 썼는지는 지움
     const keep = Object.fromEntries(Object.entries(S.picks).map(([k, L]) => [k, L.map((p, i) => ({ id: `kept${i}`, t: p.t }))]));
@@ -261,11 +260,10 @@ function tabSet(b) {
   });
   on('#ck', 'onclick', check);
 }
-async function backup() {
-  const sp = Object.fromEntries((await F.getDocs(at.spells(S.y))).docs.map(d => [d.id, d.data()])), games = (await F.getDocs(at.games(S.y))).docs.map(d => ({ id: d.id, ...d.data() }));
-  const d = { app: 'bokclass', schema: 1, year: S.y, settings: S.year, students: S.roster.map(p => ({ name: p.name, answers: Object.fromEntries(qs().map(q => [q.id, of(p.key, q.id)?.text || ''])), spelling: sp[p.key] || null })), spellingGames: games, intro: introDoc() };
+function backup() {
+  const d = { app: 'bokclass', schema: 1, year: S.y, settings: S.year, students: S.roster.map(p => ({ name: p.name, answers: Object.fromEntries(qs().map(q => [q.id, of(p.key, q.id)?.text || ''])) })), intro: introDoc() };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }));
-  a.download = `배움터_${S.y}학년도_백업.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('백업 파일을 받았어요');
+  a.download = `선생님소개_${S.y}학년도_백업.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('백업 파일을 받았어요');
 }
 
 /* ---------- 설치 점검: 실제 Firebase에서 규칙이 막아야 할 것을 막는지 확인 ---------- */
@@ -299,25 +297,13 @@ export async function check() {
     await can('공개하면 전체 공개본이 보인다', () => F.getDoc(D(`years/${y}/shared/all`)));
     await F.updateDoc(at.year(y), { open: false });
     await cannot('닫은 뒤에는 못 쓴다', () => put(k1, 'q3', T));
-    // 맞춤법
-    const sp = k => D(`years/${y}/spelling/${k}`), an = k => D(`years/${y}/rooms/1111/ans/${k}`), room = d => F.setDoc(at.room(y, '1111'), { id: '1', state: 'wait', i: -1, n: 2, sec: 20, q: null, ...d });
-    await F.setDoc(at.spell(y, k2), { cards: 0 }); await F.setDoc(at.game(y, '1'), { kind: 'rank' }); await room({});
-    await can('맞춤법 기록을 저장하고 읽는다', async () => { await F.setDoc(sp(k1), { lv: { 1: 9 }, w: {}, t: {}, boss: {}, n: 10, ok: 9, v10: 0, start: 0, cards: F.increment(1), at: F.serverTimestamp() }, { merge: true }); await F.getDoc(sp(k1)); });
-    await cannot('다른 학생의 맞춤법 기록은 못 읽는다', () => F.getDoc(sp(k2)));
-    await can('접속 번호로 랭킹전에 들어온다', async () => { await F.getDoc(D(`years/${y}/rooms/1111`)); await F.setDoc(an(k1), { a: {} }); });
-    await cannot('시작하기 전에는 답을 못 낸다', () => F.updateDoc(an(k1), { 'a.q0': { c: '돼', ms: 1 } }));
-    await room({ state: 'q', i: 0 });
-    await can('지금 문제에 답한다', () => F.updateDoc(an(k1), { 'a.q0': { c: '돼', ms: 1 } }));
-    await cannot('낸 답은 못 바꾼다', () => F.updateDoc(an(k1), { 'a.q0': { c: '되', ms: 1 } }));
-    await cannot('다음 문제에 미리 답하지 못한다', () => F.updateDoc(an(k1), { 'a.q1': { c: '돼', ms: 1 } }));
-    await cannot('학생은 접속 번호 목록과 전체 순위를 못 본다', async () => { let open = 0; for (const c of ['rooms', 'games']) try { await F.getDocs(F.collection(d2, `years/${y}/${c}`)); open++; } catch (x) { if (x.code !== 'permission-denied') throw x; } if (!open) throw { code: 'permission-denied' }; });
     await F.updateDoc(at.person(y, k1), { gen: 1 });
     await cannot('비번을 초기화하면 예전 비번으로는 못 읽는다', () => F.getDoc(D(`years/${y}`)));
   } catch (x) { line(false, errMsg(x)); }
   finally {
     try { await au.currentUser?.delete(); } catch { /* 시험 계정이 남아도 쓸 수 있는 것은 없음 */ }
-    try { const bt = F.writeBatch(db); (await F.getDocs(at.answers(y))).forEach(d => bt.delete(d.ref)); (await F.getDocs(at.roster(y))).forEach(d => bt.delete(d.ref)); (await F.getDocs(at.spells(y))).forEach(d => bt.delete(d.ref)); (await F.getDocs(at.roomAnss(y, '1111'))).forEach(d => bt.delete(d.ref)); bt.delete(at.room(y, '1111')); bt.delete(at.game(y, '1')); bt.delete(at.shared(y)); bt.delete(at.year(y)); await bt.commit(); } catch (x) { line(false, '시험 자료 지우기: ' + errMsg(x)); }
-    const ok = R.length === 21 && R.every(Boolean);
+    try { const bt = F.writeBatch(db); (await F.getDocs(at.answers(y))).forEach(d => bt.delete(d.ref)); (await F.getDocs(at.roster(y))).forEach(d => bt.delete(d.ref)); bt.delete(at.shared(y)); bt.delete(at.year(y)); await bt.commit(); } catch (x) { line(false, '시험 자료 지우기: ' + errMsg(x)); }
+    const ok = R.length === 13 && R.every(Boolean);
     out.insertAdjacentHTML('beforeend', `<p class="warn"><b>${ok ? '모두 통과했어요. 써도 좋아요.' : '문제가 있어요. 학생에게 나눠 주지 말고, 이 화면을 찍어 알려 주세요.'}</b></p>`);
     if ($('#ck')) $('#ck').disabled = false;
   }
