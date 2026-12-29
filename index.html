@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="shared/style.css?v=10">
+<link rel="stylesheet" href="shared/style.css?v=11">
 <style>
 .top{background:var(--y)}.top>div{max-width:1080px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:end}
 .top h1{padding-bottom:12px}.hi{padding:40px 0}.hi .card{border-color:var(--ink);max-width:440px;margin-top:18px}
@@ -21,8 +21,8 @@
 <a class="app" href="./intro/"><h2>소개장 보기</h2>선배들이 쓴 선생님 소개장을 읽어요. 로그인이 없어도 돼요.</a>
 </div></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, DOOR } from './shared/app.js?v=10';
-import { loginForm } from './shared/login.js?v=10';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, DOOR } from './shared/app.js?v=11';
+import { loginForm } from './shared/login.js?v=11';
 $('#door').innerHTML = DOOR;
 const box = $('#login'), next = new URLSearchParams(location.search).get('go') === 'teacher';
 let now;

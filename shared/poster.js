@@ -1,5 +1,5 @@
 // 소개장 한 장: 학생이 쓰는 화면, 다 쓴 화면, 선생님 화면, 인쇄가 모두 이 모양을 함께 씀
-import { esc, partsOf } from './app.js?v=10';
+import { esc, partsOf } from './app.js?v=11';
 
 export const POWERS = ['유머력', '친절력', '설명력', '칭찬력', '공감력'];
 export const isHero = q => q.id === 'q1';                                 // 1번 칸은 글 두 칸 뒤에 모습과 능력을 함께 저장
@@ -7,25 +7,9 @@ export const needOf = q => (partsOf(q).length - 1) / 2 + (isHero(q) ? 2 : 0);
 export const lookOf = b => /^\d{3}$/.test(b?.at(-2) || '') ? b.at(-2) : '000';
 export const powerOf = b => /^[0-5]{5}$/.test(b?.at(-1) || '') ? [...b.at(-1)].map(Number) : [0, 0, 0, 0, 0];
 
-const K = '#43375f', L = `stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
-/* ---------- 캐릭터: 여자 선생님과 아이들. 아이들은 직접 그린 그림 ---------- */
-const OL = '#5a3636', O = `stroke="${OL}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`, SKIN = '#ffe6d5';
-const HEAD = 'M65 100Q62 150 120 157Q178 150 175 100Q172 48 120 48Q68 48 65 100Z';
-const eye = x => `<ellipse cx="${x}" cy="114" rx="9" ry="12" fill="#4b2b2e"/><ellipse cx="${x}" cy="120" rx="6" ry="5" fill="#a4615a"/><circle cx="${x + 3}" cy="108.500" r="3.800" fill="#fff"/><circle cx="${x - 3.500}" cy="119" r="1.800" fill="#fff"/>`;
-const face = lash => `<circle cx="64" cy="112" r="8" fill="${SKIN}" ${O}/><circle cx="176" cy="112" r="8" fill="${SKIN}" ${O}/><path d="${HEAD}" fill="${SKIN}" ${O}/>
-  <ellipse cx="80" cy="130" rx="10" ry="6.500" fill="#ff9fa8" opacity=".75"/><ellipse cx="160" cy="130" rx="10" ry="6.500" fill="#ff9fa8" opacity=".75"/>${eye(96)}${eye(144)}
-  ${lash ? '<path d="M86 106q-4-1-6-5M85 111q-4 0-7-2M154 106q4-1 6-5M155 111q4 0 7-2" fill="none" stroke="#4b2b2e" stroke-width="2.600" stroke-linecap="round"/>' : ''}
-  <path d="M88 93q7-5 14-2M138 91q7-3 14 2" fill="none" stroke="#8a5a4a" stroke-width="2.600" stroke-linecap="round"/><path d="M119 125q1.500 1.500 3 0" fill="none" stroke="#e59a86" stroke-width="2.400" stroke-linecap="round"/>
-  <path d="M110 133q10 4 20 0-1 13-10 13t-10-13z" fill="#d9525e" ${O}/><path d="M113.500 141q6.500-4 13 0-2 5-6.500 5t-6.500-5z" fill="#ff9fa8"/>`;
-const shine = c => `<path d="M82 66q10-11 26-13" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity=".75"/><circle cx="118" cy="52.500" r="3" fill="${c}" opacity=".75"/>`;
-const ribbon = (x, y, c) => `<g fill="${c}" ${O}><path d="M${x} ${y}q-17-13-18 0t18 0zM${x} ${y}q17-13 18 0t-18 0z"/><circle cx="${x}" cy="${y}" r="4.500"/></g>`;
-
+const K = '#43375f';
 // 선생님 캐릭터 그림. 바꾸려면 img/teacher.webp만 바꾸면 됨
-export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=10', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
-// 머리글 양쪽에서 손을 흔드는 아이들
-const kid = (back, front, cloth) => `<svg viewBox="20 14 200 200" class="kid" aria-hidden="true">${back}<path d="M70 216Q68 164 104 158H136Q172 164 170 216Z" fill="${cloth}" ${O}/><path d="M160 186Q190 182 198 152" fill="none" stroke="${OL}" stroke-width="26" stroke-linecap="round"/><path d="M160 186Q190 182 198 152" fill="none" stroke="${cloth}" stroke-width="20" stroke-linecap="round"/><circle cx="152" cy="190" r="11" fill="${cloth}"/><circle cx="201" cy="142" r="12" fill="${SKIN}" ${O}/>${face(false)}${front}</svg>`;
-const KIDS = kid(`<g fill="#b5703f" ${O}><path d="M64 70Q22 56 26 108Q28 132 42 146Q60 124 72 92Z"/><path d="M176 70Q218 56 214 108Q212 122 204 130Q184 118 168 92Z"/></g><path d="M60 104Q54 34 120 32Q186 34 180 104Z" fill="#b5703f" ${O}/>${ribbon(60, 66, '#ff8fa3')}${ribbon(180, 66, '#ff8fa3')}`, `<path d="M62 108Q58 46 120 42Q182 46 178 108Q172 94 164 84Q142 90 120 84Q98 90 76 84Q68 94 62 108Z" fill="#b5703f"/><path d="M62 108Q68 94 76 84Q98 90 120 84Q142 90 164 84Q172 94 178 108" fill="none" ${O}/>${shine('#e0a06c')}`, '#8cc3f2')
-  + kid('', `<path d="M58 108Q48 34 118 32Q132 20 138 34Q190 42 182 108Q174 96 170 80Q158 88 150 74Q138 90 124 76Q110 92 98 78Q88 92 74 84Q66 96 58 108Z" fill="#4c4468" ${O}/>${shine('#8a80ac')}`, '#8fd3ae');
+export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=11', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
 const I = (d) => `<svg viewBox="0 0 32 32" class="ico" aria-hidden="true"><g stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`;
 const star = '<path d="M16 3l4 8.500 9 1.200-6.600 6.300 1.700 9.200L16 23.700 7.900 28.200l1.700-9.200L3 12.700l9-1.200z" fill="#ffc93c"/>';
 const ICONS = [I(star),
@@ -47,7 +31,7 @@ export function poster(d) {
   const [q1, ...others] = d.questions, say = others.find(q => q.id === 'q5'), rest = others.filter(q => q !== say);          // 자주 하시는 말은 능력 아래 자리에
   const box = (q, c) => { const h = d.body(q); return h ? `<section class="pc tape ${c}" data-q="${q.id}"><h2>${ICONS[d.questions.indexOf(q) % 8]}${esc(d.edit ? q.q : q.t || q.q)}</h2>${h}</section>` : ''; };
   const hero = d.body(q1), power = d.powerHTML || (d.power?.some(x => x) ? bars(d.power) : ''), sayBox = say ? box(say, 'c7') : '';
-  return `<article class="intro"><header class="ph">${KIDS}<h1>${esc(d.title)}</h1><p>${esc(d.by || '')}</p></header>
+  return `<article class="intro"><header class="ph"><h1>${esc(d.title)}</h1><p>${esc(d.by || '')}</p></header>
     ${hero || power || sayBox ? `<div class="hero" ${hero ? `data-q="${q1.id}"` : ''}><section class="pc me"><div class="face">${avatar()}</div>${hero}</section>${power || sayBox ? `<div class="right">${power ? `<section class="pc pow"><h2>${ICONS[0]}선생님의 능력</h2>${power}${d.state || ''}</section>` : ''}${sayBox}</div>` : ''}</div>` : ''}
     <div class="cols">${rest.map((q, i) => box(q, `c${i + 1}`)).join('')}</div>${d.foot ? `<footer>${esc(d.foot)}</footer>` : ''}</article>`;
 }
