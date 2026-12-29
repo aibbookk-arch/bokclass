@@ -5,7 +5,7 @@ import * as A from '../lib/firebase-auth.js';
 import * as F from '../lib/firebase-firestore.js';
 export { A, F, firebaseConfig, initializeApp };
 
-export const VERSION = 7;
+export const VERSION = 8;
 export const ready = !!firebaseConfig.apiKey;
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -63,14 +63,9 @@ export const local = {
   del(k) { try { localStorage.removeItem('bokclass:' + k); } catch { /* 위와 같음 */ } }
 };
 
-/* ---------- 2줄 기준 글자 수: 띄어쓰기, 되풀이한 글자, 시작하는 말은 빼고 셈 ---------- */
+/* ---------- 2줄 기준 글자 수: 띄어쓰기, 되풀이한 글자, 한글 낱자는 빼고 셈 ---------- */
 const squeeze = s => s.replace(/\s/g, '').replace(/[ㄱ-ㅎㅏ-ㅣ]/g, '').replace(/(.{1,12}?)\1{2,}/gu, '$1');
-export function countText(text, starter = '') {
-  let t = String(text || '').trim();
-  const s = starter.trim();
-  if (s && t.startsWith(s)) t = t.slice(s.length);
-  return [...squeeze(t)].length;
-}
+export const countText = text => [...squeeze(String(text || ''))].length;
 
 /* ---------- 안내 ---------- */
 export function toast(msg, bad) {
@@ -133,16 +128,25 @@ checkVersion(); setInterval(checkVersion, 15 * 60e3);
 export const schoolYear = (d = new Date()) => String(d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1);
 
 /* ---------- 처음 넣어 둘 질문과 안내문 (관리자 화면에서 고칠 수 있음) ---------- */
+// f는 서식: {힌트}가 학생이 채우는 빈칸. 줄 끝에 있는 빈칸은 크게, 글 사이에 있는 빈칸은 작게 나옴
 export const QUESTIONS = [
-  { id: 'q1', q: '한마디로 어떤 선생님인가요?', s: '우리 선생님은', h: '무엇에 비유하면 어울리나요? 왜 그렇게 생각했나요?', t: '한마디로 이런 선생님' },
-  { id: 'q2', q: '선생님이 자주 하시는 말은?', s: '선생님은', h: '언제 그 말을 하시나요? 들으면 어떤 기분인가요?', t: '자주 하시는 말' },
-  { id: 'q3', q: '선생님이 잘하시는 것은?', s: '우리 선생님은', h: '그걸 언제 알았나요? 어떤 모습을 봤나요?', t: '잘하시는 것' },
-  { id: 'q4', q: '선생님은 언제 기뻐하시나요?', s: '선생님은 우리가', h: '우리가 무엇을 했을 때였나요? 선생님 표정은 어땠나요?', t: '이럴 때 기뻐하세요' },
-  { id: 'q5', q: '우리 반에서 꼭 지키는 약속은?', s: '이것만은 꼭!', h: '왜 그 약속이 생겼을까요? 지키면 무엇이 좋은가요?', t: '우리 반 약속' },
-  { id: 'q6', q: '가장 기억나는 수업이나 활동은?', s: '가장 기억나는 건', h: '무엇을 했나요? 어떤 장면이 떠오르나요?', t: '기억나는 하루' },
-  { id: 'q7', q: '후배에게 주는 꿀팁은?', s: '이 반에서 잘 지내려면', h: '3월의 나에게 알려 주고 싶은 것은 무엇인가요?', t: '후배에게 주는 꿀팁' },
-  { id: 'q8', q: '선생님께 드리는 한마디', s: '선생님,', h: '고마웠던 날이 있나요? 아직 못 한 말이 있나요?', t: '선생님께 드리는 한마디' }
+  { id: 'q1', q: '한마디로 어떤 선생님인가요?', t: '한마디로 이런 선생님', f: '우리 선생님은 {동물, 물건, 캐릭터} 같은 선생님이에요.\n왜냐하면 {왜 그렇게 생각했나요? 정말 있었던 일을 써 주세요}' },
+  { id: 'q2', q: '선생님이 자주 하시는 말은?', t: '자주 하시는 말', f: '선생님은 “{자주 하시는 말}” 하고 자주 말씀하세요.\n이 말은 주로 {언제 하시나요? 들으면 어떤 기분인가요?}' },
+  { id: 'q3', q: '선생님이 잘하시는 것은?', t: '잘하시는 것', f: '우리 선생님이 제일 잘하시는 건 바로 {잘하시는 것}!\n그걸 알게 된 건 {언제였나요? 어떤 모습을 봤나요?}' },
+  { id: 'q4', q: '선생님은 언제 기뻐하시나요?', t: '이럴 때 기뻐하세요', f: '선생님은 우리가 {무엇을 할} 때 기뻐하세요.\n그때 선생님은 {표정은 어땠나요? 뭐라고 하셨나요?}' },
+  { id: 'q5', q: '우리 반에서 꼭 지키는 약속은?', t: '우리 반 약속', f: '우리 반이 꼭 지키는 약속은 “{약속 한 가지}”\n이 약속을 지키면 {무엇이 좋은가요? 왜 생긴 약속일까요?}' },
+  { id: 'q6', q: '가장 기억나는 수업이나 활동은?', t: '기억나는 하루', f: '가장 기억나는 날은 {무엇을 했던} 날이에요.\n그날 {어떤 장면이 떠오르나요? 기분은 어땠나요?}' },
+  { id: 'q7', q: '후배에게 주는 꿀팁은?', t: '후배에게 주는 꿀팁', f: '후배야, 이 반에서는 “{한 줄 꿀팁}” 이것만 기억해!\n왜냐하면 {3월의 나에게 알려 주듯이 써 주세요}' },
+  { id: 'q8', q: '선생님께 드리는 한마디', t: '선생님께 드리는 한마디', f: '선생님, {고마웠던 날이나 아직 못 한 말을 써 주세요}\n마지막으로 {선생님께 하고 싶은 인사}' }
 ];
+// 예전에 만든 학년도에는 서식이 없어서 기본 서식을 붙여 줌
+export const formOf = q => q.f || QUESTIONS.find(d => d.id === q.id && d.q === q.q)?.f || `${q.s || ''} {${q.h || '여기에 써 주세요'}}`;
+// 서식을 글자와 빈칸으로 나눔. 짝수 자리는 글자, 홀수 자리는 빈칸의 힌트
+export const partsOf = q => { const p = formOf(q).split(/\{([^{}]*)\}/); return p.length > 1 ? p : [p[0] + ' ', '여기에 써 주세요', '']; };
+export const fillForm = (q, b) => partsOf(q).map((x, i) => i % 2 ? (b[(i - 1) / 2] || '').trim() : x).join('').trim();
+// 쓰기는 처음부터 열려 있고, 선생님이 닫았을 때만 닫힘
+export const isOpen = y => !!y && y.closed !== true;
+
 export const NOTICE = `내년 3월, 이 교실 문 앞에 누군가 서 있을 거예요.
 
 새 반, 새 친구, 처음 보는 선생님. 조금 떨리는 얼굴로요.

@@ -84,14 +84,17 @@ service cloud.firestore {
               && request.resource.data.joined == true);
       }
 
-      // 학생 글: 자기 것만 읽고 씀. 받는 중일 때만 쓸 수 있음
+      // 학생 글: 자기 것만 읽고 씀. 선생님이 닫지 않았으면 쓸 수 있음
       match /answers/{id} {
         function mine() {
           return student(y)
-            && yearDoc(y).open == true
+            && yearDoc(y).get('closed', false) == false
             && id == myKey() + '_' + request.resource.data.q
             && request.resource.data.key == myKey()
-            && request.resource.data.keys().hasOnly(['key', 'q', 'text', 'hidden', 'at'])
+            && request.resource.data.keys().hasOnly(['key', 'q', 'text', 'b', 'hidden', 'at'])
+            && request.resource.data.get('b', []) is list
+            && request.resource.data.get('b', []).size() <= 6
+            && request.resource.data.get('b', []).join('').size() <= 300
             && request.resource.data.q in ['q1','q2','q3','q4','q5','q6','q7','q8']
             && request.resource.data.text is string
             && request.resource.data.text.size() >= yearDoc(y).min
