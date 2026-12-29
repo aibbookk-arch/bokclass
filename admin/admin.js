@@ -1,8 +1,9 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, introHTML } from '../shared/app.js?v=8';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=9';
+import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=9';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', all: [], roster: [], slots: {}, view: { cur: '', html: '' }, ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
-const qs = () => S.year.questions;
+const qs = () => questionsOf(S.year);
 const of = (k, q) => S.ans[`${k}_${q}`];
 const count = k => qs().filter(q => of(k, q.id)).length;
 // 볼 반만 남김. 비번을 만들었는지는 slots에서 봄
@@ -51,7 +52,7 @@ $('#out').onclick = async () => { S.offs.forEach(f => f()); await A.signOut(auth
 
 async function makeYear(y, from) {
   const b = F.writeBatch(db);
-  b.set(at.year(y), { year: y, className: from?.className || '', questions: from?.questions || QUESTIONS, notice: from?.notice || NOTICE, min: from?.min || 40, closed: false, showAnswers: false, showNames: false, schema: 1 });
+  b.set(at.year(y), { year: y, className: from?.className || '', qv: 2, questions: from ? questionsOf(from) : QUESTIONS, notice: from?.notice || NOTICE, min: from?.min || 40, closed: false, showAnswers: false, showNames: false, teacher: from?.teacher || '', schema: 1 });
   if (from) b.update(at.year(from.year), { closed: true });
   b.set(at.now(), { year: y, schema: 1 }); await b.commit();
 }
@@ -125,14 +126,14 @@ function tabAns(b) {
   let body = '';
   if (!S.roster.length) body = '<p class="mut">아직 들어온 학생이 없어요.</p>';
   else if (S.mode === 'q') { const q = qs().find(x => x.id === S.q); body = `<div class="row" style="margin-bottom:18px">${qs().map((x, i) => `<button class="btn sm ${x.id === S.q ? 'on' : ''}" data-q="${x.id}">${i + 1}</button>`).join('')}</div><h2 style="margin-bottom:14px">${esc(q.q)}</h2><div class="ans">${S.roster.filter(r => of(r.key, q.id)).map(r => card(r.key, q, r.name)).join('') || '<p class="mut">아직 쓴 글이 없어요.</p>'}</div>`; }
-  else if (S.mode === 'p') body = `<div class="row" style="margin-bottom:18px"><button class="btn sm" data-mv="-1">이전</button><select id="who" aria-label="학생">${S.roster.map((r, i) => `<option value="${i}" ${i === S.who ? 'selected' : ''}>${esc(r.name)} (${count(r.key)}/${qs().length})</option>`).join('')}</select><button class="btn sm" data-mv="1">다음</button><button class="btn sm" id="pr1">이 학생 인쇄</button></div><h2 style="margin-bottom:14px">${esc(p.name)}</h2><div class="ans">${qs().map((q, i) => card(p.key, q, `${i + 1}. ${q.q}`)).join('')}</div>`;
+  else if (S.mode === 'p') body = `<div class="row" style="margin-bottom:18px"><button class="btn sm" data-mv="-1">이전</button><select id="who" aria-label="학생">${S.roster.map((r, i) => `<option value="${i}" ${i === S.who ? 'selected' : ''}>${esc(r.name)} (${count(r.key)}/${qs().length})</option>`).join('')}</select><button class="btn sm" data-mv="1">다음</button><button class="btn sm" id="pr1">이 학생 인쇄</button></div>${sheet(p)}<h2 style="margin:28px 0 14px">글 숨기기와 고르기</h2><div class="ans">${qs().map((q, i) => card(p.key, q, `${i + 1}. ${q.q}`)).join('')}</div>`;
   else body = S.roster.map(r => `<h2 style="margin:26px 0 12px">${esc(r.name)} <span class="mut">${count(r.key)}/${qs().length}</span></h2><div class="ans">${qs().map((q, i) => card(r.key, q, `${i + 1}. ${q.q}`)).join('')}</div>`).join('');
   b.innerHTML = `<div class="row" style="margin-bottom:18px">${M.map(([k, n]) => `<button class="btn sm ${S.mode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}<span class="grow"></span><button class="btn sm" id="prall">학생별로 전체 인쇄</button></div>${body}`;
   on('[data-m]', 'onclick', e => { S.mode = e.dataset.m; draw(); });
   on('[data-q]', 'onclick', e => { S.q = e.dataset.q; draw(); });
   on('[data-mv]', 'onclick', e => { S.who = (S.who + +e.dataset.mv + S.roster.length) % S.roster.length; draw(); });
   on('#who', 'onchange', e => { S.who = +e.value; draw(); });
-  on('#pr1', 'onclick', () => print(sheet(p))); on('#prall', 'onclick', () => print(S.roster.map(sheet).join('')));
+  on('#pr1', 'onclick', () => print(sheet(p))); on('#prall', 'onclick', () => { const L = S.roster.filter(p => count(p.key)); if (!L.length) return toast('아직 쓴 글이 없어요', true); print(L.map(sheet).join('')); });
   on('[data-hide]', 'onclick', async e => {
     const id = e.dataset.hide, a = S.ans[id], h = !a.hidden;
     await F.updateDoc(F.doc(at.answers(S.y), id), { hidden: h }); S.ans[id].hidden = h;
@@ -147,24 +148,30 @@ function tabAns(b) {
     draw(); toast('소개장에 반영했어요');
   });
 }
-const sheet = p => `<div class="pg"><h2 style="margin-bottom:12px">${p.n}번 ${esc(p.name)} <span class="mut">${esc(S.y)}학년도 ${esc(S.year.className)}</span></h2>${qs().map((q, i) => `<section><h3 style="font-size:14pt">${i + 1}. ${esc(q.q)}</h3><p class="hand" style="font-size:14pt;margin:2px 0">${esc(of(p.key, q.id)?.text || '')}</p></section>`).join('')}</div>`;
-function print(html, one) {
-  const box = $('#print'); box.innerHTML = html;
-  if (one) {                                   // 글이 많으면 읽을 수 있는 크기까지만 줄여 A4 한 장에 맞춤
-    box.className = 'paper measure';
-    const el = box.firstElementChild; let z = 1; el.style.zoom = 1;
-    while (z > .7 && el.getBoundingClientRect().height > 1035) { z -= .02; el.style.zoom = z; }
-    if (el.getBoundingClientRect().height > 1035) toast('글이 많아서 두 장으로 나와요. 고른 글을 줄이면 한 장이 돼요.', true);
-    box.className = 'paper';
-  } else box.className = ''; document.body.classList.add('printing');
+// 학생 한 명이 쓴 것을 소개장 한 장으로
+const sheet = p => studentPoster({ year: S.y, className: clsName(`${p.g}-${p.c}`), teacher: S.intro.teacher, name: p.name, questions: qs(), get: q => of(p.key, q.id) });
+function print(html) {                          // 한 장이 A4를 넘으면 읽을 수 있는 크기까지만 줄임
+  const box = $('#print'); box.innerHTML = html; box.className = 'paper measure'; let over = 0;
+  for (const el of box.children) {
+    let z = 1; while (z > .6 && el.getBoundingClientRect().height > 1030) { z -= .02; el.style.zoom = z; el.style.width = `${190 / z}mm`; }
+    if (el.getBoundingClientRect().height > 1030) over++;
+  }
+  if (over) toast('글이 많아서 한 장을 넘는 것이 있어요.', true);
+  box.className = 'paper'; document.body.classList.add('printing');
   addEventListener('afterprint', () => document.body.classList.remove('printing'), { once: true });
   setTimeout(() => window.print(), 60);
 }
 
 /* ---------- 소개장 ---------- */
-const introDoc = () => ({ year: S.y, className: S.year.className, teacher: S.intro.teacher || '', public: !!S.intro.public, questions: qs().map(({ id, q, t }) => ({ id, q, t: t || q })), blocks: Object.fromEntries(Object.entries(S.picks).map(([k, L]) => [k, L.map(p => p.t)])) });
+// 반 전체 소개장의 캐릭터는 가장 많이 고른 모습, 능력은 평균. 숨긴 글은 빼고 셈
+function classHero() {
+  const B = S.roster.map(p => of(p.key, 'q1')).filter(a => a && !a.hidden && a.b?.length === 4).map(a => a.b); if (!B.length) return {};
+  const look = [0, 1, 2].map(i => { const c = {}; B.forEach(b => { const v = lookOf(b)[i]; c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }).join('');
+  return { look, power: powerOf(B[0]).map((_, i) => Math.round(B.reduce((s, b) => s + powerOf(b)[i], 0) / B.length * 10) / 10) };
+}
+const introDoc = () => ({ ...classHero(), year: S.y, className: S.year.className, teacher: S.intro.teacher || '', public: !!S.intro.public, questions: qs().map(({ id, q, t }) => ({ id, q, t: t || q })), blocks: Object.fromEntries(Object.entries(S.picks).map(([k, L]) => [k, L.map(p => p.t)])) });
 // 소개장에는 고른 문장만 넣고, 누가 썼는지는 private 에만 둠
-async function saveIntro() { const bt = F.writeBatch(db); bt.set(at.picks(S.y), { p: S.picks }); bt.set(at.intro(S.y), introDoc()); await bt.commit(); }
+async function saveIntro() { const bt = F.writeBatch(db); bt.set(at.picks(S.y), { p: S.picks }); bt.set(at.intro(S.y), introDoc()); if (S.year.teacher !== (S.intro.teacher || '')) bt.update(at.year(S.y), { teacher: S.intro.teacher || '' }); await bt.commit(); }
 async function setPicks(q, L) { S.picks = { ...S.picks, [q]: L }; await saveIntro(); }
 function tabIntro(b) {
   const n = Object.values(S.picks).flat().length;
@@ -172,7 +179,7 @@ function tabIntro(b) {
     <div class="card"><label for="tn" style="margin-top:0">선생님 성함</label><input id="tn" maxlength="20" value="${esc(S.intro.teacher || '')}">${qs().map(q => (S.picks[q.id] || []).map((p, i) => `<label for="x-${q.id}-${i}">${esc(q.t || q.q)}</label><textarea rows="2" id="x-${q.id}-${i}" data-x="${q.id}" data-j="${i}">${esc(p.t)}</textarea>`).join('')).join('')}
     ${n ? '' : '<p class="mut" style="margin:14px 0 0">답 보기에서 글을 골라 넣으면 여기에 나와요.</p>'}<div class="row" style="margin-top:14px"><button class="btn pri" id="si">고친 내용 저장</button></div></div>${introHTML(introDoc())}`;
   on('#si', 'onclick', async () => { S.intro.teacher = $('#tn').value.trim().replace(/\s*선생님$/, ''); $('#b').querySelectorAll('[data-x]').forEach(t => { S.picks[t.dataset.x][+t.dataset.j].t = t.value.trim(); }); await saveIntro(); draw(); toast('저장했어요'); });
-  on('#pi', 'onclick', () => print(introHTML(introDoc()), true));
+  on('#pi', 'onclick', () => print(introHTML(introDoc())));
   on('#pub', 'onclick', async () => {
     if (!S.intro.public && !n) return toast('소개장에 넣을 글을 먼저 골라 주세요', true);
     if (!S.intro.public && !await ask('소개장을 누구나 볼 수 있게 공개할까요?', { ok: '공개하기' })) return;
@@ -213,7 +220,8 @@ function tabSet(b) {
   });
   on('#sq', 'onclick', async () => {
     const questions = qs().map((q, i) => ({ id: q.id, q: $(`#q-${i}`).value.trim() || q.q, f: $(`#f-${i}`).value.trim() || formOf(q), t: $(`#t-${i}`).value.trim() || q.t }));
-    await upd({ questions }, '질문을 저장했어요'); await saveIntro();
+    const n = q => formOf(q).split('{').length; if (questions.some((q, i) => n(q) !== n(qs()[i]))) return toast('빈칸 {중괄호}의 개수는 그대로 두어 주세요', true);
+    await upd({ questions, qv: 2 }, '질문을 저장했어요'); await saveIntro();
   });
   on('#bk', 'onclick', backup);
   on('#ny', 'onclick', async () => {

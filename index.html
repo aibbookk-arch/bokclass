@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="shared/style.css?v=8">
+<link rel="stylesheet" href="shared/style.css?v=9">
 <style>
 .top{background:var(--y)}.top>div{max-width:1080px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:end}
 .top h1{padding-bottom:12px}.hi{padding:40px 0}.hi .card{border-color:var(--ink);max-width:440px;margin-top:18px}
@@ -17,11 +17,12 @@
 <div class="top"><div><div class="hi"><h1>우리 선생님을 소개합니다</h1><div id="login"><p>여는 중이에요…</p></div></div><div id="door"></div></div></div>
 <main><div class="apps">
 <a class="app main" id="go-teacher" href="./teacher/"><h2>글쓰기</h2>후배에게 우리 선생님을 알려 줘요. 로그인하고 써요.</a>
+<a class="app" href="./sample/"><h2>예시 보기</h2>다 쓰면 이런 소개장이 나와요. 지어낸 글이에요.</a>
 <a class="app" href="./intro/"><h2>소개장 보기</h2>선배들이 쓴 선생님 소개장을 읽어요. 로그인이 없어도 돼요.</a>
 </div></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, DOOR } from './shared/app.js?v=8';
-import { loginForm } from './shared/login.js?v=8';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, DOOR } from './shared/app.js?v=9';
+import { loginForm } from './shared/login.js?v=9';
 $('#door').innerHTML = DOOR;
 const box = $('#login'), next = new URLSearchParams(location.search).get('go') === 'teacher';
 let now;
