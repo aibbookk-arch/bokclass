@@ -7,10 +7,19 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
+    // 선생님 아이디 로그인: 로그인 주소가 "t.아이디.여섯글자@bokclass.app" 모양이고, teachers에 연결된 계정일 때만
+    function teacherId() { return request.auth.token.email.split('[.]')[1]; }
+    function byId() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.matches('^t[.][a-z0-9]{4,16}[.][a-z0-9]{6}@bokclass[.]app$')
+        && exists(/databases/$(database)/documents/teachers/$(teacherId()))
+        && request.auth.uid == get(/databases/$(database)/documents/teachers/$(teacherId())).data.uid;
+    }
     function admin() {
-      return google()
+      return byId() || (google()
         && exists(/databases/$(database)/documents/settings/admin)
-        && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid;
+        && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid);
     }
 
     // 학생: 로그인 주소가 "번호열쇠-학년도-초기화횟수@bokclass.app" 모양
@@ -44,6 +53,15 @@ service cloud.firestore {
     match /settings/admin {
       allow get: if google();
       allow create: if google() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /settings/owner {
+      allow read, write: if admin();
+    }
+    // 아이디로 로그인할 때 찾아봄. 만들고 바꾸는 것은 이미 들어온 선생님만
+    match /teachers/{id} {
+      allow get: if true;
+      allow create, update, delete: if admin();
     }
 
     match /years/{y} {

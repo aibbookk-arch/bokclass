@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>관리자</title>
+<title>선생님 화면</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=13">
+<link rel="stylesheet" href="../shared/style.css?v=14">
 <style>
+.pickcls{background:#fff1c4;border-color:var(--ink)}.pickcls h2{margin-bottom:12px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
 .ros{display:grid;grid-template-columns:minmax(80px,1fr) minmax(90px,2fr) 60px auto;gap:10px 14px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .meter{height:12px;border-radius:6px;background:#e3e7f0;overflow:hidden}.meter i{display:block;height:100%;background:var(--b)}
@@ -14,6 +15,6 @@
 .qed{border-bottom:1px solid var(--line);padding:6px 0 18px}
 @media(max-width:640px){.ros{grid-template-columns:1fr 1fr 50px}.ros .row{grid-column:1/-1}}
 </style></head><body>
-<div class="bar"><b>관리자</b><span id="yr"></span><a href="../">첫 화면</a><button class="btn sm" id="out" hidden>로그아웃</button></div>
+<div class="bar"><b>선생님 화면</b><span id="yr"></span><a href="../">첫 화면</a><button class="btn sm" id="out" hidden>로그아웃</button></div>
 <main id="m"><p>여는 중이에요…</p></main><div id="print"></div>
-<script type="module" src="./admin.js?v=13"></script></body></html>
+<script type="module" src="./admin.js?v=14"></script></body></html>

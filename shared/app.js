@@ -5,7 +5,7 @@ import * as A from '../lib/firebase-auth.js';
 import * as F from '../lib/firebase-firestore.js';
 export { A, F, firebaseConfig, initializeApp };
 
-export const VERSION = 13;
+export const VERSION = 14;
 export const ready = !!firebaseConfig.apiKey;
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,6 +23,9 @@ export { auth, db };
 export const at = {
   now: () => F.doc(db, 'settings/now'),
   admin: () => F.doc(db, 'settings/admin'),
+  owner: () => F.doc(db, 'settings/owner'),                 // 선생님 아이디. 선생님만 읽음
+  teacher: id => F.doc(db, `teachers/${id}`),               // 아이디로 로그인할 때 찾아보는 곳
+  db: () => db,
   year: y => F.doc(db, `years/${y}`),
   roster: y => F.collection(db, `years/${y}/roster`),
   person: (y, k) => F.doc(db, `years/${y}/roster/${k}`),
@@ -43,7 +46,8 @@ export const keyOf = (g, c, n) => '0'.repeat(15) + g + String(c).padStart(2, '0'
 export const clsOf = p => `${p.g}-${p.c}`, clsName = k => k ? k.replace('-', '학년 ') + '반' : '전체';
 export const seatOrder = (a, b) => a.g - b.g || a.c - b.c || a.n - b.n;
 // 선생님 화면에서 볼 반. 등록한 반이 하나면 그 반, 여럿이면 고른 반을 기억함
-export function classView(all) {
+export function classView(all, mine) {
+  if (mine) return { list: [mine], cur: mine, roster: all.filter(p => clsOf(p) === mine).sort(seatOrder), html: '' };      // 선생님이 정한 우리 반
   const list = [...new Set([...all].sort(seatOrder).map(clsOf))], saved = local.get('cls'), cur = list.length === 1 ? list[0] : list.includes(saved) ? saved : '';
   return { list, cur, roster: all.filter(p => !cur || clsOf(p) === cur).sort(seatOrder), html: list.length > 1 ? `<select data-cls aria-label="볼 반"><option value="">전체 반</option>${list.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${clsName(k)}</option>`).join('')}</select>` : '' };
 }

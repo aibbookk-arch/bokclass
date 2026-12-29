@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="shared/style.css?v=13">
+<link rel="stylesheet" href="shared/style.css?v=14">
 <style>
 .top{background:#fff1c4 radial-gradient(#ffe08a 2.5px,transparent 3px) 0 0/30px 30px;border-bottom:3px solid var(--ink)}.top>div{max-width:1080px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:30px;align-items:end}
 .top .hero{display:block;width:min(100%,560px);height:auto;margin:26px auto 0}.top h1{padding-bottom:12px}.hi{padding:40px 0}.hi .card{border-color:var(--ink);max-width:440px;margin-top:18px}
@@ -15,23 +15,23 @@
 .must{display:inline-block;vertical-align:middle;margin-left:6px;padding:4px 11px;border-radius:20px;background:var(--y);color:var(--ink);font:700 14px/1.4 'Noto Sans KR',sans-serif}
 @media(max-width:700px){.top>div{grid-template-columns:minmax(0,1fr)}.top .hero{width:min(100%,400px);margin-top:0}.hi{padding-bottom:12px!important}}
 </style></head><body>
-<div class="top"><div><div class="hi"><h1>우리 선생님을 소개합니다</h1><div id="login"><p>여는 중이에요…</p></div></div><img class="hero" src="./img/home.webp?v=13" width="1100" height="744" alt="선생님과 함께 그림책을 들고 웃는 네 학생"></div></div>
+<div class="top"><div><div class="hi"><h1>우리 선생님을 소개합니다</h1><div id="login"><p>여는 중이에요…</p></div></div><img class="hero" src="./img/home.webp?v=14" width="1100" height="744" alt="선생님과 함께 그림책을 들고 웃는 네 학생"></div></div>
 <main><div class="apps">
 <a class="app main" id="go-teacher" href="./teacher/"><h2>글쓰기 <span class="must">로그인 필수</span></h2>후배에게 우리 선생님을 알려 줘요.</a>
 <a class="app" href="./sample/"><h2>선생님 사용 설명서<br>예시 보기</h2>다 쓰면 이런 소개장이 나와요.</a>
 <a class="app" href="./intro/"><h2>소개장 보기</h2>선배들이 쓴 선생님 소개장을 읽어요.</a>
 </div></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg } from './shared/app.js?v=13';
-import { loginForm } from './shared/login.js?v=13';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg } from './shared/app.js?v=14';
+import { loginForm } from './shared/login.js?v=14';
 const box = $('#login'), next = new URLSearchParams(location.search).get('go') === 'teacher';
 let now;
-$('#go-teacher').onclick = e => { if (!ready || !me()) { e.preventDefault(); toast('먼저 학년, 반, 번호로 들어와 주세요'); location.hash = 'student'; scrollTo(0, 0); } };
+$('#go-teacher').onclick = e => { if (!ready || !me()) { e.preventDefault(); toast('먼저 번호와 이름으로 들어와 주세요'); location.hash = 'student'; scrollTo(0, 0); } };
 
 // 첫 화면: 학생 입구와 선생님 입구. 주소 끝이 #student면 학생 로그인 칸을 보여 줌
 function gate() {
   if (location.hash === '#student') return form();
-  box.innerHTML = `<p style="margin:10px 0 0">누구인가요?</p><div class="who"><a class="stu" href="#student"><b>학생</b>학년, 반, 번호로 들어가요</a><a href="./admin/"><b>선생님</b>구글 계정으로 들어가요</a></div>`;
+  box.innerHTML = `<p style="margin:10px 0 0">누구인가요?</p><div class="who"><a class="stu" href="#student"><b>학생</b>번호와 이름으로 들어가요</a><a href="./admin/"><b>선생님</b>아이디와 비번으로 들어가요</a></div>`;
 }
 const form = () => loginForm(box, () => { location.href = './teacher/'; });
 (async () => {
@@ -41,7 +41,7 @@ const form = () => loginForm(box, () => { location.href = './teacher/'; });
     now = (await F.getDoc(at.now())).data();
     if (me() && now && me().year !== now.year) await A.signOut(auth);   // 새 학년도가 되면 다시 로그인
     addEventListener('hashchange', () => { if (!me()) gate(); });
-    if (!me()) { if (next) history.replaceState(null, '', './#student'); gate(); if (next) toast('학년, 반, 번호로 들어와 주세요'); return; }
+    if (!me()) { if (next) history.replaceState(null, '', './#student'); gate(); if (next) toast('번호와 이름으로 들어와 주세요'); return; }
     box.innerHTML = `<div class="card"><h2>${esc(local.get('name') || '')}, 안녕!</h2><p style="margin:8px 0 16px">쓰던 글은 그대로 있어요.</p><div class="row"><a class="btn pri" href="./teacher/">글쓰기</a><button class="btn" id="out">나가기</button></div></div>`;
     $('#out').onclick = async () => { await A.signOut(auth); local.del('name'); location.href = './'; };
   } catch (x) { gate(); toast(errMsg(x), true); }
