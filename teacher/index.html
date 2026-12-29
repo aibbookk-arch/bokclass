@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=9">
+<link rel="stylesheet" href="../shared/style.css?v=10">
 <style>
 .notice{font-size:19px;line-height:1.85;white-space:pre-wrap}.notice::first-line{font-weight:700;font-size:23px}
 .top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--line);padding:12px 0;margin:0 0 20px;display:flex;gap:14px;align-items:center}.top b{font:24px 'Do Hyeon',sans-serif;white-space:nowrap}
@@ -16,7 +16,6 @@ body{background:#fff4cf radial-gradient(#ffe08a 2.5px,transparent 3px) 0 0/30px 
 .f .in{display:inline-block;width:min(82%,340px);margin:0 4px 8px}.f textarea{display:block;width:100%;min-height:118px;margin:0;resize:none;overflow:hidden}.me .f>input,.me .in{display:block;width:100%;margin:0 0 8px;text-align:center}
 .f .ln{align-items:center}.f ::placeholder{color:#514a63;opacity:1;font:400 15px 'Noto Sans KR',sans-serif}
 .intro p.st{font:400 15px/1.6 'Noto Sans KR',sans-serif;margin:8px 0 0;min-height:24px}.intro .ok p.st{font-weight:700}
-.look{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}.look .btn{padding:6px 11px}
 .pick5{display:grid;grid-template-columns:62px repeat(5,minmax(0,1fr));gap:6px;align-items:center;margin:0 0 10px;font-size:17px}.pick5 button{height:44px;border:3px solid #43375f;border-radius:12px;background:#fff;font:19px 'Do Hyeon','Noto Sans KR',sans-serif;color:#43375f;cursor:pointer;padding:0}.pick5 button.on{background:#ff98a8}
 .paperbox{background:#fff;border:3px solid #43375f;border-radius:20px;padding:24px;margin:0 0 16px}
 
@@ -25,8 +24,8 @@ body{background:#fff4cf radial-gradient(#ffe08a 2.5px,transparent 3px) 0 0/30px 
 <div class="bar"><b>우리 선생님을 소개합니다</b><span id="who"></span><a class="btn sm" href="../" style="color:var(--ink)">첫 화면</a></div>
 <main class="narrow" id="m"><p>여는 중이에요…</p></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText, partsOf, fillForm, formOf, isOpen, questionsOf } from '../shared/app.js?v=9';
-import { poster, studentPoster, avatar, isHero, needOf, lookOf, POWERS, LOOKS } from '../shared/poster.js?v=9';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText, partsOf, fillForm, formOf, isOpen, questionsOf } from '../shared/app.js?v=10';
+import { poster, studentPoster, isHero, needOf, POWERS } from '../shared/poster.js?v=10';
 const m = $('#m'), S = { mine: {}, has: {}, b: {}, st: {}, view: 'form' };      // mine: 저장된 글과 칸, has: 서버에 문서가 있는지, b: 지금 칸에 적힌 것, st: 저장 상태
 const home = () => location.replace('../?go=teacher');
 const Q = () => questionsOf(S.year), done = () => Q().filter(q => S.mine[q.id]).length;
@@ -72,9 +71,8 @@ function drawForm() {
   }).join(''); };
   m.innerHTML = `<div class="top"><b id="cnt"></b><div class="meter" aria-hidden="true"><i id="mt"></i></div></div>
     ${S.year.showAnswers ? '<div class="row" style="margin-bottom:18px"><button class="btn on" id="wall">우리 반 전체 글 보기</button></div>' : ''}
-    ${poster({ edit: true, title: S.year.teacher ? `${S.year.teacher} 선생님을 소개합니다` : '우리 선생님을 소개합니다', by: `안녕? 나는 ${myClass()} ${local.get('name') || ''}. 지금부터 우리 선생님을 소개할게!`, questions: Q(), look: lookOf(S.b.q1),
+    ${poster({ edit: true, title: S.year.teacher ? `${S.year.teacher} 선생님을 소개합니다` : '우리 선생님을 소개합니다', by: `안녕? 나는 ${myClass()} ${local.get('name') || ''}. 지금부터 우리 선생님을 소개할게!`, questions: Q(),
       body: q => `<div class="f">${box(q)}</div>${isHero(q) ? '' : st}`, state: st,
-      lookHTML: `<div class="look">${LOOKS.map(([n], i) => `<button class="btn sm" data-look="${i}">${n}</button>`).join('')}</div>`,
       powerHTML: `<p style="margin-bottom:12px">선생님의 능력은 몇 점? 숫자를 눌러 주세요.</p>${POWERS.map((n, i) => `<div class="pick5" role="group" aria-label="${n}"><span>${n}</span>${[1, 2, 3, 4, 5].map(v => `<button data-p="${i}" data-v="${v}" aria-label="${n} ${v}점">${v}</button>`).join('')}</div>`).join('')}` })}
     <div class="row" style="margin-top:22px"><button class="btn pri grow" id="fin">다 썼어요</button><button class="btn" id="re">안내문 다시 읽기</button></div>`;
   for (const q of Q()) {
@@ -87,7 +85,6 @@ function drawForm() {
     state(q); if (ready2(q) && !same(q)) later(q);
   }
   const h = Q()[0], n = needOf(h);
-  m.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { const l = [...lookOf(S.b[h.id])], i = +b.dataset.look; l[i] = (+l[i] + 1) % LOOKS[i][1]; put(h, n - 2, l.join('')); m.querySelector('.avabox').innerHTML = avatar(l.join('')); });
   const paint = () => m.querySelectorAll('[data-p]').forEach(b => { const v = +(S.b[h.id][n - 1][b.dataset.p] || 0), on = +b.dataset.v <= v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', +b.dataset.v === v); }); paint();
   m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = [...S.b[h.id][n - 1].padEnd(5, '0')]; p[b.dataset.p] = b.dataset.v; put(h, n - 1, p.join('')); paint(); });
   $('#fin').onclick = finish; bindTop();

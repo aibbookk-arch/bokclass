@@ -1,5 +1,5 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=9';
-import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=9';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=10';
+import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=10';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', all: [], roster: [], slots: {}, view: { cur: '', html: '' }, ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -159,7 +159,7 @@ function print(html) {                          // 한 장이 A4를 넘으면 �
   if (over) toast('글이 많아서 한 장을 넘는 것이 있어요.', true);
   box.className = 'paper'; document.body.classList.add('printing');
   addEventListener('afterprint', () => document.body.classList.remove('printing'), { once: true });
-  setTimeout(() => window.print(), 60);
+  Promise.all([...box.querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(() => setTimeout(() => window.print(), 60));      // 그림이 다 뜬 뒤에 인쇄
 }
 
 /* ---------- 소개장 ---------- */
