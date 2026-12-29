@@ -1,6 +1,6 @@
 // 설치 점검: 실제 Firebase에 시험용 방 두 개와 학생을 만들어, 두 앱의 규칙이 막아야 할 것을 막는지 확인하고 지움
-import { $, esc, A, F, db, at, firebaseConfig, initializeApp, keyOf, mailOf, passOf, errMsg, QUESTIONS } from '../shared/app.js?v=16';
-import { makeRoom } from '../shared/tlogin.js?v=16';
+import { $, esc, A, F, db, at, firebaseConfig, initializeApp, keyOf, mailOf, passOf, errMsg, QUESTIONS } from '../shared/app.js?v=17';
+import { makeRoom } from '../shared/tlogin.js?v=17';
 const TOTAL = 32;
 export async function check() {
   const out = $('#ckr'), R = [], stamp = Date.now(), codes = [];

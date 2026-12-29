@@ -1,8 +1,8 @@
-import { $, esc, A, F, auth, db, at, ready, whenAuth, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, showCode, appURL, local, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=16';
-import { teacherForm, whoAmI, bossView, makeForm, accountCard, bindAccount, remember } from '../shared/tlogin.js?v=16';
-import { doorHTML, bindDoor, copy } from '../shared/door.js?v=16';
-import { check } from './check.js?v=16';
-import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=16';
+import { $, esc, A, F, auth, db, at, ready, whenAuth, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, showCode, appURL, local, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=17';
+import { teacherForm, whoAmI, bossView, makeForm, accountCard, bindAccount, remember } from '../shared/tlogin.js?v=17';
+import { doorHTML, bindDoor, copy } from '../shared/door.js?v=17';
+import { check } from './check.js?v=17';
+import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=17';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', all: [], roster: [], slots: {}, view: { cur: '', html: '' }, ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -237,9 +237,9 @@ async function publish(names) {
 function tabSet(b) {
   const y = S.year;
   b.innerHTML = `${accountCard()}<div class="card"><h2>학생에게 전체 글 공개</h2><p style="margin:8px 0">${y.showAnswers ? `지금 공개 중이에요. 이름은 ${y.showNames ? '보여요' : '가려져 있어요'}. 공개한 뒤에 쓰거나 고친 글은 다시 공개해야 보여요.` : '지금은 선생님만 볼 수 있어요. 숨긴 글은 공개해도 보이지 않아요.'}</p><label class="check"><input type="checkbox" id="nm" ${y.showNames ? 'checked' : ''}>이름도 함께 보여 주기</label><div class="row"><button class="btn pri" id="pa">${y.showAnswers ? '최신 글로 다시 공개' : '전체 글 공개하기'}</button>${y.showAnswers ? '<button class="btn" id="ph">공개 끄기</button>' : ''}</div></div>
-    <div class="card"><h2>글자 수와 안내문</h2><label for="mn">2줄로 볼 글자 수</label><input id="mn" type="number" min="10" max="150" value="${y.min}"><label for="nt">쓰기 전 안내문</label><textarea id="nt" rows="12">${esc(y.notice)}</textarea><div class="row" style="margin-top:14px"><button class="btn pri" id="sv">저장</button></div></div>
+    <details class="more"><summary>더 보기</summary><div class="card"><h2>글자 수와 안내문</h2><label for="mn">2줄로 볼 글자 수</label><input id="mn" type="number" min="10" max="150" value="${y.min}"><label for="nt">쓰기 전 안내문</label><textarea id="nt" rows="12">${esc(y.notice)}</textarea><div class="row" style="margin-top:14px"><button class="btn pri" id="sv">저장</button></div></div>
     <details class="card"><summary style="font:24px 'Do Hyeon',sans-serif;cursor:pointer">질문 바꾸기</summary><p class="mut" style="margin-top:10px">학생이 쓰기 시작한 뒤에는 뜻이 달라지게 바꾸지 말아 주세요. 서식에서 {중괄호} 자리가 학생이 채우는 빈칸이고, 안에 적은 말은 흐린 안내로 보여요.</p>${qs().map((q, i) => `<div class="qed"><label for="q-${i}">${i + 1}번 질문</label><input id="q-${i}" maxlength="60" value="${esc(q.q)}"><label for="f-${i}">서식</label><textarea id="f-${i}" maxlength="200" rows="3">${esc(formOf(q))}</textarea><label for="t-${i}">소개장 제목</label><input id="t-${i}" maxlength="30" value="${esc(q.t)}"></div>`).join('')}<div class="row" style="margin-top:14px"><button class="btn pri" id="sq">질문 저장</button></div></details>
-    <div class="card"><h2>백업과 새 학년도</h2><p style="margin:8px 0 14px">백업 파일에는 학생 이름과 글이 들어 있어요. 안전한 곳에 보관해 주세요. 새 학년도에는 방을 새로 만들어요. 질문과 안내문은 복사되고, 이 방은 지금 코드와 암호로 계속 볼 수 있어요.</p><div class="row"><button class="btn" id="bk">백업 파일 받기</button><button class="btn" id="ny">새 학년도 방 만들기</button><button class="btn" id="rm">학생 글 지우기</button></div></div>`;
+    <div class="card"><h2>백업과 새 학년도</h2><p style="margin:8px 0 14px">백업 파일에는 학생 이름과 글이 들어 있어요. 안전한 곳에 보관해 주세요. 새 학년도에는 방을 새로 만들어요. 질문과 안내문은 복사되고, 이 방은 지금 코드와 암호로 계속 볼 수 있어요.</p><div class="row"><button class="btn" id="bk">백업 파일 받기</button><button class="btn" id="ny">새 학년도 방 만들기</button><button class="btn" id="rm">학생 글 지우기</button></div></div></details>`;
   const upd = (d, msg) => F.updateDoc(at.year(S.y), d).then(() => { Object.assign(S.year, d); draw(); toast(msg); });
   bindAccount(S.y, draw);
   on('#pa', 'onclick', async () => {
