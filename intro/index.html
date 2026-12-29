@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>선생님 소개장</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=12">
+<link rel="stylesheet" href="../shared/style.css?v=13">
 </head><body><div class="bar"><b>선생님 소개장</b><a class="btn sm" href="../" style="color:var(--ink)">첫 화면</a></div>
 <main><div class="row" id="ys" style="margin-bottom:18px"></div><div id="m"><p>여는 중이에요…</p></div></main>
 <script type="module">
-import { $, esc, F, db, ready, errMsg, DOOR } from '../shared/app.js?v=12';
-import { introHTML } from '../shared/poster.js?v=12';
+import { $, esc, F, db, ready, errMsg } from '../shared/app.js?v=13';
+import { introHTML } from '../shared/poster.js?v=13';
 const m = $('#m');
 (async () => {
   if (!ready) return location.replace('../');
   try {
     const r = await F.getDocs(F.query(F.collection(db, 'intros'), F.where('public', '==', true)));
     const L = r.docs.map(d => d.data()).sort((a, b) => b.year - a.year);
-    if (!L.length) { m.innerHTML = `<div style="max-width:420px;margin:0 auto;text-align:center"><div style="border-radius:18px;overflow:hidden;margin-bottom:20px">${DOOR}</div><h1>준비 중이에요</h1><p style="margin-top:12px">선배들이 열심히 쓰고 있어요.</p></div>`; return; }
+    if (!L.length) { m.innerHTML = `<div style="max-width:420px;margin:0 auto;text-align:center"><div style="border-radius:18px;overflow:hidden;margin-bottom:20px"><img src="../img/door.webp?v=13" width="1000" height="926" alt="" style="display:block;width:340px;max-width:100%;height:auto;margin:0 auto"></div><h1>준비 중이에요</h1><p style="margin-top:12px">선배들이 열심히 쓰고 있어요.</p></div>`; return; }
     const show = i => { m.innerHTML = introHTML(L[i]); $('#ys').innerHTML = L.length > 1 ? L.map((d, j) => `<button class="btn sm ${i === j ? 'on' : ''}" data-j="${j}">${esc(d.year)}학년도</button>`).join('') : ''; $('#ys').querySelectorAll('button').forEach(b => b.onclick = () => show(+b.dataset.j)); };
     show(0);
   } catch (x) { m.innerHTML = `<h1>열지 못했어요</h1><p>${esc(errMsg(x))}</p>`; }

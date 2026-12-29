@@ -5,7 +5,7 @@ import * as A from '../lib/firebase-auth.js';
 import * as F from '../lib/firebase-firestore.js';
 export { A, F, firebaseConfig, initializeApp };
 
-export const VERSION = 12;
+export const VERSION = 13;
 export const ready = !!firebaseConfig.apiKey;
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -164,18 +164,4 @@ export const NOTICE = `내년 3월, 이 교실 문 앞에 누군가 서 있을 �
 
 여러분이 쓴 두 줄이 누군가의 떨리는 첫날을 조금 덜 무섭게 해 줄 거예요.
 그리고 선생님은 이 글을 오래오래 꺼내 볼 거예요.`;
-
-/* ---------- 교실 문 그림 ---------- */
-export const DOOR = `<svg viewBox="0 0 320 300" role="img" aria-label="교실 문 앞에 선 아이" class="door">
-<rect width="320" height="300" fill="#ffd45e"/><rect y="244" width="320" height="56" fill="#e2a93a"/>
-<rect x="96" y="34" width="150" height="212" rx="4" fill="#1d4fb8"/><rect x="104" y="42" width="134" height="204" fill="#2f69dc"/>
-<rect x="120" y="60" width="102" height="72" rx="3" fill="#fff6d6"/><path d="M120 132V96l102-30v66z" fill="#ffe9a3"/>
-<rect x="120" y="152" width="102" height="76" rx="3" fill="#2459c6"/><circle cx="225" cy="150" r="6" fill="#ffd45e"/>
-<rect x="136" y="8" width="70" height="24" rx="3" fill="#fff"/><path d="M146 20h50" stroke="#1f2a44" stroke-width="4" stroke-linecap="round"/>
-<ellipse cx="74" cy="270" rx="38" ry="7" fill="#c28e28"/>
-<path d="M60 230h10v38H58zM78 230h10l3 38H79z" fill="#1f2a44"/><path d="M50 178q24-14 48 0l4 58H46z" fill="#fff"/>
-<rect x="38" y="182" width="24" height="44" rx="9" fill="#e8483c"/><path d="M96 186l14 34" stroke="#f3c09a" stroke-width="9" stroke-linecap="round"/>
-<circle cx="74" cy="150" r="26" fill="#f3c09a"/><path d="M47 150q-2-32 28-31 29 1 26 28-12-3-20-12-8 14-34 15z" fill="#33231c"/>
-<circle cx="84" cy="153" r="2.6" fill="#1f2a44"/><circle cx="95" cy="152" r="2.6" fill="#1f2a44"/><path d="M85 163q5 4 9 0" stroke="#1f2a44" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-</svg>`;
 

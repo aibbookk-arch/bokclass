@@ -1,5 +1,5 @@
 // 소개장 한 장: 학생이 쓰는 화면, 다 쓴 화면, 선생님 화면, 인쇄가 모두 이 모양을 함께 씀
-import { esc, partsOf } from './app.js?v=12';
+import { esc, partsOf } from './app.js?v=13';
 
 export const POWERS = ['유머력', '친절력', '설명력', '칭찬력', '공감력'];
 export const isHero = q => q.id === 'q1';                                 // 1번 칸은 글 두 칸 뒤에 모습과 능력을 함께 저장
@@ -7,19 +7,9 @@ export const needOf = q => (partsOf(q).length - 1) / 2 + (isHero(q) ? 2 : 0);
 export const lookOf = b => /^\d{3}$/.test(b?.at(-2) || '') ? b.at(-2) : '000';
 export const powerOf = b => /^[0-5]{5}$/.test(b?.at(-1) || '') ? [...b.at(-1)].map(Number) : [0, 0, 0, 0, 0];
 
-const K = '#43375f';
 // 선생님 캐릭터 그림. 바꾸려면 img/teacher.webp만 바꾸면 됨
-export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=12', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
-const I = (d) => `<svg viewBox="0 0 32 32" class="ico" aria-hidden="true"><g stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`;
-const star = '<path d="M16 3l4 8.500 9 1.200-6.600 6.300 1.700 9.200L16 23.700 7.900 28.200l1.700-9.200L3 12.700l9-1.200z" fill="#ffc93c"/>';
-const ICONS = [I(star),
-  I('<path d="M9 5h14v8a7 7 0 0 1-14 0z" fill="#ffc93c"/><path d="M9 8H4q0 7 6 7M23 8h5q0 7-6 7M16 20v5M10 28h12" fill="none"/>'),
-  I('<path d="M16 28S3 20 3 11.500A6.500 6.500 0 0 1 16 9a6.500 6.500 0 0 1 13 2.500C29 20 16 28 16 28z" fill="#ff7f90"/>'),
-  I('<path d="M16 4l13 23H3z" fill="#ffb03a"/><path d="M16 12v7M16 23v.2" fill="none"/>'),
-  I('<path d="M4 6h24v16H15l-7 6v-6H4z" fill="#fff"/><path d="M10 12h12M10 16h8" fill="none"/>'),
-  I('<path d="M16 28V14" fill="none"/><path d="M16 17Q5 17 5 7q11 0 11 10zM16 14q0-9 11-9 0 10-11 9z" fill="#6cc98f"/>'),
-  I('<path d="M11 21q-5-4-5-9a10 10 0 0 1 20 0q0 5-5 9z" fill="#ffd84d"/><path d="M12 25h8M13 28.500h6" fill="none"/>'),
-  I('<rect x="3" y="7" width="26" height="19" rx="2" fill="#ffc7d6"/><path d="M4 8l12 10L28 8" fill="none"/>')];
+export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=13', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
+const ICONS = ['star', 'trophy', 'heart', 'alert', 'say', 'sprout', 'bulb', 'letter'].map(n => `<img class="ico" src="${new URL(`../img/${n}.webp?v=13`, import.meta.url)}" width="128" height="128" alt="">`);
 
 // 저장된 글을 보기 좋게: '1. ' 줄은 번호 동그라미로
 const view = t => String(t).split('\n').map(l => { const m = /^(\d)\. (.*)$/.exec(l); return m ? `<div class="ln"><b>${m[1]}</b><span>${esc(m[2])}</span></div>` : /^“.*”$/.test(l) ? `<div class="say">${esc(l.slice(1, -1))}</div>` : `<p>${esc(l)}</p>`; }).join('');
