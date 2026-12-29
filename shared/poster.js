@@ -1,5 +1,5 @@
 // 소개장 한 장: 학생이 쓰는 화면, 다 쓴 화면, 선생님 화면, 인쇄가 모두 이 모양을 함께 씀
-import { esc, partsOf } from './app.js?v=11';
+import { esc, partsOf } from './app.js?v=12';
 
 export const POWERS = ['유머력', '친절력', '설명력', '칭찬력', '공감력'];
 export const isHero = q => q.id === 'q1';                                 // 1번 칸은 글 두 칸 뒤에 모습과 능력을 함께 저장
@@ -9,7 +9,7 @@ export const powerOf = b => /^[0-5]{5}$/.test(b?.at(-1) || '') ? [...b.at(-1)].m
 
 const K = '#43375f';
 // 선생님 캐릭터 그림. 바꾸려면 img/teacher.webp만 바꾸면 됨
-export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=11', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
+export const avatar = () => `<img class="ava" src="${new URL('../img/teacher.webp?v=12', import.meta.url)}" width="720" height="720" alt="선생님 캐릭터">`;
 const I = (d) => `<svg viewBox="0 0 32 32" class="ico" aria-hidden="true"><g stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`;
 const star = '<path d="M16 3l4 8.500 9 1.200-6.600 6.300 1.700 9.200L16 23.700 7.900 28.200l1.700-9.200L3 12.700l9-1.200z" fill="#ffc93c"/>';
 const ICONS = [I(star),
@@ -49,7 +49,7 @@ export function introHTML(d) {
 }
 
 // 예시: 지어낸 글
-export const SAMPLE = { year: '2026', className: '6학년 7반', teacher: '', name: '홍길동(예시)', a: {
+export const SAMPLE = { year: '2026', className: '6학년 7반', teacher: '', name: '홍길동', a: {
   q1: { b: ['웃음 마법사', '수업을 시작할 때마다 재미있는 이야기를 해 주셔서 월요일 아침에도 웃게 돼요. 틀려도 괜찮다고 늘 말해 주세요.', '010', '54544'] },
   q2: { text: '1. 비 오는 날 다 같이 뛰었던 체육\n2. 모둠별로 만든 연극 놀이\n3. 우리가 쓴 시로 만든 학급 시집' },
   q3: { text: '틀려도 손을 번쩍 들고 발표할 때요. 활짝 웃으시면서 "도전했네!" 하고 엄지를 들어 주세요.' },
