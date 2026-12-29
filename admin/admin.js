@@ -1,6 +1,6 @@
-import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=14';
-import { teacherForm, whoAmI, accountCard, bindAccount, ownerId } from '../shared/tlogin.js?v=14';
-import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=14';
+import { $, esc, A, F, auth, db, at, ready, firebaseConfig, initializeApp, whenAuth, keyOf, mailOf, passOf, toast, ask, askText, errMsg, classView, clsName, onClass, schoolYear, QUESTIONS, NOTICE, isOpen, formOf, questionsOf } from '../shared/app.js?v=15';
+import { teacherForm, whoAmI, accountCard, bindAccount, ownerId, hasRoom } from '../shared/tlogin.js?v=15';
+import { introHTML, studentPoster, lookOf, powerOf } from '../shared/poster.js?v=15';
 const m = $('#m');
 const S = { tab: 'list', mode: 'q', who: 0, q: 'q1', all: [], roster: [], slots: {}, view: { cur: '', html: '' }, ans: {}, picks: {}, offs: [] };
 const run = fn => async (...a) => { try { await fn(...a); } catch (x) { console.error(x); toast(errMsg(x), true); } };
@@ -33,7 +33,7 @@ const start = run(async () => {
       start();
     }); return;
   }
-  if (who === 'no') { await A.signOut(auth); $('#out').hidden = true; teacherForm(m, start); return toast('선생님 계정이 아니거나 비번이 바뀌었어요. 다시 들어와 주세요.', true); }
+  if (who === 'no') { await A.signOut(auth); $('#out').hidden = true; teacherForm(m, start); return toast('선생님 계정이 아니거나 암호가 바뀌었어요. 다시 들어와 주세요.', true); }
   let now = (await F.getDoc(at.now())).data();
   if (!now) {
     m.innerHTML = '<h1>처음 준비를 하고 있어요</h1><p>잠깐만 기다려 주세요.</p>';
@@ -82,7 +82,7 @@ function live() { if (S.year && !($('#mk') && !S.year.g) && !(['set', 'intro'].i
 function draw() {
   $('#yr').textContent = `${S.y}학년도 ${S.year.className || ''}`;
   if (!S.year.g && S.y === S.now) return setup();
-  const T = [['list', '명단과 진행'], ['ans', '답 보기'], ['intro', '소개장'], ['set', '설정']];
+  const T = [['list', '명단과 진행'], ['ans', '답 보기'], ['intro', '우리 반 한 장'], ['set', '설정']];
   m.innerHTML = `<div class="card pickcls"><h2>${S.y}학년도 ${esc(S.year.className || '')} 선생님 소개서</h2><div class="row">${pickers()}</div></div>
     <div class="tabs" id="tabs">${T.map(([k, n]) => `<button class="btn ${S.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}<span class="grow"></span>${S.view.html}</div>
     ${S.y !== S.now ? '<p class="warn">지난 학년도예요. 보기와 소개장 관리만 할 수 있어요.</p>' : ''}<div id="b"></div>`;
@@ -121,7 +121,7 @@ const on = (sel, ev, fn) => $('#b').querySelectorAll(sel).forEach(e => e[ev] = r
 const seat = p => `${S.view.cur ? '' : `${p.g}-${p.c} `}${p.n}번`;
 function tabList(b) {
   const full = S.roster.filter(p => count(p.key) === qs().length).length, cur = S.y === S.now, others = cur && mine() ? S.all.filter(p => !S.roster.includes(p)) : [];
-  b.innerHTML = `${cur && !S.owner ? '<p class="warn row"><span class="grow">구글 대신 쓸 <b>아이디와 비번</b>을 아직 안 만들었어요.</span><button class="btn sm" id="mkid">만들러 가기</button></p>' : ''}${cur ? `<div class="card row"><div class="grow"><h2>${isOpen(S.year) ? '지금 쓸 수 있어요' : '쓰기를 닫았어요'}</h2><p class="mut" style="margin:4px 0 0">${isOpen(S.year) ? '학생이 들어오면 바로 쓰고 고칠 수 있어요.' : '학생은 쓴 글을 보기만 해요.'}</p></div><button class="btn ${isOpen(S.year) ? '' : 'pri'}" id="open">${isOpen(S.year) ? '쓰기 닫기' : '다시 열기'}</button></div>` : ''}
+  b.innerHTML = `${cur && !hasRoom(S.owner) ? '<p class="warn row"><span class="grow">구글 대신 쓸 <b>선생님 방 암호</b>를 아직 안 정했어요.</span><button class="btn sm" id="mkid">정하러 가기</button></p>' : ''}${cur ? `<div class="card row"><div class="grow"><h2>${isOpen(S.year) ? '지금 쓸 수 있어요' : '쓰기를 닫았어요'}</h2><p class="mut" style="margin:4px 0 0">${isOpen(S.year) ? '학생이 들어오면 바로 쓰고 고칠 수 있어요.' : '학생은 쓴 글을 보기만 해요.'}</p></div><button class="btn ${isOpen(S.year) ? '' : 'pri'}" id="open">${isOpen(S.year) ? '쓰기 닫기' : '다시 열기'}</button></div>` : ''}
     <h2 style="margin:26px 0 10px">${S.roster.length}명 중 ${full}명 완성</h2>
     <p>학생이 첫 화면에서 번호와 이름을 넣고 들어오면 여기에 저절로 나타나요.</p>
     ${S.roster.map(p => `<div class="ros"><b>${seat(p)} ${esc(p.name)}</b><div class="meter"><i style="width:${count(p.key) / qs().length * 100}%"></i></div><span>${count(p.key)}/${qs().length}</span><div class="row"><button class="btn sm" data-see="${p.key}">글 보기</button>${cur ? `<button class="btn sm" data-name="${p.key}">이름 고치기</button><button class="btn sm" data-reset="${p.key}" ${S.slots[p.key]?.joined ? '' : 'disabled'}>${S.slots[p.key]?.joined ? '비번 초기화' : '새 비번 기다리는 중'}</button><button class="btn sm" data-del="${p.key}">빼기</button>` : ''}</div></div>`).join('') || '<p class="warn">아직 들어온 학생이 없어요. 첫 화면 주소를 학생에게 알려 주세요.</p>'}
@@ -129,7 +129,7 @@ function tabList(b) {
   on('#open', 'onclick', async () => {
     const o = !isOpen(S.year); await F.updateDoc(at.year(S.y), { closed: !o }); toast(o ? '열었어요' : '닫았어요');
   });
-  on('#mkid', 'onclick', () => { S.tab = 'set'; draw(); $('#ac').scrollIntoView(); $('#nid').focus({ preventScroll: true }); });
+  on('#mkid', 'onclick', () => { S.tab = 'set'; draw(); $('#ac').scrollIntoView(); $('#npw').focus({ preventScroll: true }); });
   on('[data-see]', 'onclick', e => { S.tab = 'ans'; S.mode = 'p'; S.who = S.roster.findIndex(p => p.key === e.dataset.see); draw(); });
   on('[data-reset]', 'onclick', async e => {
     const p = S.roster.find(x => x.key === e.dataset.reset);
@@ -178,7 +178,7 @@ function tabAns(b) {
   on('[data-pick]', 'onclick', async e => {
     const id = e.dataset.pick, a = S.ans[id], L = S.picks[a.q] || [];
     if (picked(id, a.q)) await setPicks(a.q, L.filter(p => p.id !== id));
-    else { if (a.hidden) return toast('숨긴 글은 넣을 수 없어요', true); if (L.length >= 3) return toast('질문마다 3개까지 넣을 수 있어요', true); await setPicks(a.q, [...L, { id, t: a.text }]); }
+    else { if (a.hidden) return toast('숨긴 글은 넣을 수 없어요', true); if (L.length >= 6) return toast('칸마다 6개까지 넣을 수 있어요', true); await setPicks(a.q, [...L, { id, t: a.text }]); }
     draw(); toast('소개장에 반영했어요');
   });
 }
@@ -197,26 +197,57 @@ function print(html) {                          // 한 장이 A4를 넘으면 �
 }
 
 /* ---------- 소개장 ---------- */
-// 반 전체 소개장의 캐릭터는 가장 많이 고른 모습, 능력은 평균. 숨긴 글은 빼고 셈
+// 능력마다 5점을 준 사람 수. 숨긴 글은 빼고 셈
 function classHero() {
-  const B = S.roster.map(p => of(p.key, 'q1')).filter(a => a && !a.hidden && a.b?.length === 4).map(a => a.b); if (!B.length) return {};
-  const look = [0, 1, 2].map(i => { const c = {}; B.forEach(b => { const v = lookOf(b)[i]; c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }).join('');
-  return { look, power: powerOf(B[0]).map((_, i) => Math.round(B.reduce((s, b) => s + powerOf(b)[i], 0) / B.length * 10) / 10) };
+  const B = S.roster.map(p => of(p.key, 'q1')).filter(a => a && !a.hidden && a.b?.length === 4).map(a => powerOf(a.b)); if (!B.length) return {};
+  return { n: B.length, top: B[0].map((_, i) => B.filter(b => b[i] === 5).length) };
+}
+/* 한 번에 모으기: 칸마다 짧은 문장을 서로 다른 학생에게서 골라 담음. 반 친구 이름이 든 문장과 숨긴 글은 넣지 않음 */
+const MANY = { q1: 1, q2: 5, q3: 4, q4: 4, q5: 4, q6: 5, q7: 4, q8: 3 };
+function gather() {
+  const names = S.all.flatMap(p => [p.name, ...(p.name.length > 2 ? [p.name.slice(1)] : [])]), out = {}, used = {};
+  const okay = t => [...t].length >= 3 && !names.some(n => t.includes(n)), mix = L => L.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+  const bits = t => (t.match(/[^.!?\n]+[.!?~]*/g) || [t]).map(x => x.trim()).filter(okay);
+  const best = t => { const b = bits(t), first = (t.match(/[^.!?\n]+[.!?~]*/) || [''])[0].trim(), fit = x => [...x].length >= 8 && [...x].length <= 48; return b[0] === first && fit(first) ? first : b[0] === first && !fit(first) && b[1] && fit(b[1]) ? ([...first].length < 8 ? `${first} ${b[1]}` : first) : b[0]; };      // 뜻이 통하게 첫 문장을 씀. 너무 짧으면 다음 문장까지
+  for (const q of qs()) {
+    const A0 = mix(S.roster.map(p => ({ id: `${p.key}_${q.id}`, k: p.key, a: of(p.key, q.id) })).filter(x => x.a?.b && !x.a.hidden)), L = [];
+    if (q.id === 'q1') {                                        // 가장 많이 나온 별명
+      const c = {}; A0.forEach(x => { const n = x.a.b[0]; if (okay(n)) c[n] = (c[n] || 0) + 1; });
+      const n = Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0], x = A0.find(v => v.a.b[0] === n && best(v.a.b[1])); if (x) L.push({ id: x.id, t: `${n}\n${best(x.a.b[1])}` });
+    } else {
+      const seen = new Set();
+      for (const x of A0.sort((a, b) => (used[a.k] || 0) - (used[b.k] || 0))) {          // 아직 안 뽑힌 학생부터
+        if (L.length >= (MANY[q.id] || 4)) break;
+        const t = q.id === 'q5' ? (okay(x.a.b[0]) ? `“${x.a.b[0]}”` : '') : /^1\. /.test(x.a.text) ? mix(x.a.b.filter(okay))[0] : best(x.a.text), key = (t || '').replace(/[^가-힣a-zA-Z0-9]/g, '');
+        if (!t || seen.has(key)) continue; seen.add(key); used[x.k] = (used[x.k] || 0) + 1; L.push({ id: x.id, t });
+      }
+    }
+    if (L.length) out[q.id] = L;
+  }
+  return out;
 }
 const introDoc = () => ({ ...classHero(), year: S.y, className: S.year.className, teacher: S.intro.teacher || '', public: !!S.intro.public, questions: qs().map(({ id, q, t }) => ({ id, q, t: t || q })), blocks: Object.fromEntries(Object.entries(S.picks).map(([k, L]) => [k, L.map(p => p.t)])) });
 // 소개장에는 고른 문장만 넣고, 누가 썼는지는 private 에만 둠
 async function saveIntro() { const bt = F.writeBatch(db); bt.set(at.picks(S.y), { p: S.picks }); bt.set(at.intro(S.y), introDoc()); if (S.year.teacher !== (S.intro.teacher || '')) bt.update(at.year(S.y), { teacher: S.intro.teacher || '' }); await bt.commit(); }
 async function setPicks(q, L) { S.picks = { ...S.picks, [q]: L }; await saveIntro(); }
 function tabIntro(b) {
-  const n = Object.values(S.picks).flat().length;
-  b.innerHTML = `<div class="card row"><div class="grow"><h2>${S.intro.public ? '누구나 볼 수 있어요' : '아직 나만 보여요'}</h2><p class="mut" style="margin:4px 0 0">${S.intro.public ? '첫 화면의 소개장 보기에서 열려요.' : '공개하면 새 학생들이 로그인 없이 볼 수 있어요. 친구 이름이 없는지 먼저 확인해 주세요.'}</p></div><button class="btn" id="pi">인쇄</button><button class="btn ${S.intro.public ? '' : 'pri'}" id="pub">${S.intro.public ? '소개장 공개 끄기' : '소개장 공개하기'}</button></div>
-    <div class="card"><label for="tn" style="margin-top:0">선생님 성함</label><input id="tn" maxlength="20" value="${esc(S.intro.teacher || '')}">${qs().map(q => (S.picks[q.id] || []).map((p, i) => `<label for="x-${q.id}-${i}">${esc(q.t || q.q)}</label><textarea rows="2" id="x-${q.id}-${i}" data-x="${q.id}" data-j="${i}">${esc(p.t)}</textarea>`).join('')).join('')}
-    ${n ? '' : '<p class="mut" style="margin:14px 0 0">답 보기에서 글을 골라 넣으면 여기에 나와요.</p>'}<div class="row" style="margin-top:14px"><button class="btn pri" id="si">고친 내용 저장</button></div></div>${introHTML(introDoc())}`;
-  on('#si', 'onclick', async () => { S.intro.teacher = $('#tn').value.trim().replace(/\s*선생님$/, ''); $('#b').querySelectorAll('[data-x]').forEach(t => { S.picks[t.dataset.x][+t.dataset.j].t = t.value.trim(); }); await saveIntro(); draw(); toast('저장했어요'); });
+  const n = Object.values(S.picks).flat().length, w = S.roster.filter(p => count(p.key)).length;
+  b.innerHTML = `<div class="card row"><div class="grow"><h2>우리 반 글을 한 장으로 모아요</h2><p class="mut" style="margin:4px 0 0">${w}명이 쓴 글에서 칸마다 짧은 문장을 골라 담아요. 이름은 나오지 않아요.</p></div><button class="btn ${n ? '' : 'pri'}" id="ga" ${w ? '' : 'disabled'}>${n ? '다시 모으기' : '한 번에 모으기'}</button></div>
+    ${n ? `<div class="card row"><div class="grow"><h2>${S.intro.public ? '누구나 볼 수 있어요' : '아직 나만 보여요'}</h2><p class="mut" style="margin:4px 0 0">${S.intro.public ? '첫 화면의 소개장 보기에서 열려요.' : '공개하면 새 학생들이 로그인 없이 볼 수 있어요. 끝까지 읽어 보고 공개해 주세요.'}</p></div><button class="btn" id="pi">인쇄</button><button class="btn ${S.intro.public ? '' : 'pri'}" id="pub">${S.intro.public ? '공개 끄기' : '공개하기'}</button></div>` : ''}
+    <div class="card"><label for="tn" style="margin-top:0">선생님 성함</label><input id="tn" maxlength="20" value="${esc(S.intro.teacher || '')}"><details ${n ? '' : 'hidden'} style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;min-height:44px">문장 고치기</summary><p class="mut">빼고 싶은 문장은 칸을 비우고 저장해 주세요.</p>${qs().map(q => (S.picks[q.id] || []).map((p, i) => `<label for="x-${q.id}-${i}">${esc(q.t || q.q)}</label><textarea rows="2" id="x-${q.id}-${i}" data-x="${q.id}" data-j="${i}">${esc(p.t)}</textarea>`).join('')).join('')}</details><div class="row" style="margin-top:14px"><button class="btn pri" id="si">저장</button></div></div>${n ? introHTML(introDoc()) : ''}`;
+  on('#ga', 'onclick', async () => {
+    if (n && !await ask('문장을 새로 골라 담을까요?\n지금 담긴 문장과 고친 내용은 바뀌어요.', { ok: '다시 모으기' })) return;
+    const P = gather(); if (!Object.keys(P).length) return toast('모을 글이 아직 없어요', true);
+    S.picks = P; if (S.intro.public) S.intro.public = false; await saveIntro(); draw(); toast('한 장으로 모았어요. 읽어 보고 공개해 주세요.');
+  });
+  on('#si', 'onclick', async () => {
+    S.intro.teacher = $('#tn').value.trim().replace(/\s*선생님$/, ''); $('#b').querySelectorAll('[data-x]').forEach(t => { S.picks[t.dataset.x][+t.dataset.j].t = t.value.trim(); });
+    S.picks = Object.fromEntries(Object.entries(S.picks).map(([k, L]) => [k, L.filter(p => p.t)]).filter(([, L]) => L.length)); await saveIntro(); draw(); toast('저장했어요');
+  });
   on('#pi', 'onclick', () => print(introHTML(introDoc())));
   on('#pub', 'onclick', async () => {
     if (!S.intro.public && !n) return toast('소개장에 넣을 글을 먼저 골라 주세요', true);
-    if (!S.intro.public && !await ask('소개장을 누구나 볼 수 있게 공개할까요?', { ok: '공개하기' })) return;
+    if (!S.intro.public && !await ask('우리 반 사용 설명서를 누구나 볼 수 있게 공개할까요?\n친구 이름이나 다칠 만한 말이 없는지 확인했나요?', { ok: '공개하기' })) return;
     S.intro.public = !S.intro.public; await saveIntro(); draw(); toast(S.intro.public ? '공개했어요' : '공개를 껐어요');
   });
 }
