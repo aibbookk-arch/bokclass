@@ -13,16 +13,28 @@ service cloud.firestore {
         && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid;
     }
 
-    // 학생: 로그인 주소가 "이름열쇠-학년도-초기화횟수@bokclass.app" 모양
+    // 학생: 로그인 주소가 "번호열쇠-학년도-초기화횟수@bokclass.app" 모양
     function idParts() { return request.auth.token.email.split('[-@]'); }
     function myKey() { return idParts()[0]; }
     function yearDoc(y) { return get(/databases/$(database)/documents/years/$(y)).data; }
-    function student(y) {
+    // 로그인 주소가 이 학년도의 것인지. 등록을 마쳤는지는 student가 slots로 확인함
+    function token(y) {
       return request.auth != null
         && request.auth.token.email != null
         && request.auth.token.email.matches('^[0-9a-f]{20}-[0-9]{4}-[0-9]+@bokclass[.]app$')
-        && idParts()[1] == y
-        && idParts()[2] == string(get(/databases/$(database)/documents/years/$(y)/roster/$(myKey())).data.gen);
+        && idParts()[1] == y;
+    }
+    function student(y) {
+      return token(y)
+        && idParts()[2] == string(get(/databases/$(database)/documents/years/$(y)/slots/$(myKey())).data.gen);
+    }
+    // 등록은 올해만. 1000은 설치 점검용
+    function regOpen(y) {
+      return exists(/databases/$(database)/documents/years/$(y))
+        && (y == '1000' || get(/databases/$(database)/documents/settings/now).data.year == y);
+    }
+    function seatKey(g, c, n) {
+      return '000000000000000' + string(g) + (c < 10 ? '0' : '') + string(c) + (n < 10 ? '0' : '') + string(n);
     }
 
     match /settings/now {
@@ -38,14 +50,38 @@ service cloud.firestore {
       allow get: if admin() || student(y);
       allow list, write: if admin();
 
-      // 명단: 첫 화면에서 이름을 고르도록 올해 명단만 누구나 볼 수 있음. 지난 학년도 명단은 선생님만 봄
+      // 명단: 학생이 처음 들어올 때 자기 학년, 반, 번호, 이름을 한 번 등록함. 이름은 선생님과 본인만 봄
       match /roster/{key} {
+        allow get: if admin() || (student(y) && key == myKey());
+        allow list, update, delete: if admin();
+        allow create: if admin()
+          || (student(y) && key == myKey() && regOpen(y)
+              && request.resource.data.keys().hasOnly(['name', 'g', 'c', 'n', 'at'])
+              && request.resource.data.name is string
+              && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 20
+              && request.resource.data.g is int && request.resource.data.g >= 1 && request.resource.data.g <= 6
+              && request.resource.data.c is int && request.resource.data.c >= 1 && request.resource.data.c <= 10
+              && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 30
+              && key == seatKey(request.resource.data.g, request.resource.data.c, request.resource.data.n)
+              && request.resource.data.at == request.time);
+      }
+      // 번호마다 비번을 만들었는지와 초기화 횟수만 있음. 이름이 없어서 로그인 전에 읽어도 됨
+      match /slots/{key} {
         allow get: if true;
-        allow list: if admin() || get(/databases/$(database)/documents/settings/now).data.year == y;
-        allow create, delete: if admin();
+        allow list, delete: if admin();
+        allow create: if admin()
+          || (token(y) && key == myKey() && regOpen(y)
+              && key.matches('^0{15}[1-6][0-9]{4}$')
+              && request.resource.data.keys().hasOnly(['gen', 'joined'])
+              && request.resource.data.gen is int
+              && string(request.resource.data.gen) == idParts()[2]
+              && request.resource.data.joined == true);
         allow update: if admin()
-          || (student(y) && key == myKey()
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joined']));
+          || (token(y) && key == myKey()
+              && string(resource.data.gen) == idParts()[2]
+              && request.resource.data.keys().hasOnly(['gen', 'joined'])
+              && request.resource.data.gen == resource.data.gen
+              && request.resource.data.joined == true);
       }
 
       // 학생 글: 자기 것만 읽고 씀. 받는 중일 때만 쓸 수 있음
