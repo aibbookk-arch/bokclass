@@ -2,78 +2,97 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 선생님: 설치 직후 관리자 화면에서 처음 로그인한 구글 계정 하나
+    // 전체 관리자: 설치 직후 처음 로그인한 구글 계정 하나. 초대 코드와 방 목록만 다룸
     function google() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
-    // 선생님 아이디 로그인: 로그인 주소가 "t.아이디.여섯글자@bokclass.app" 모양이고, teachers에 연결된 계정일 때만
-    function teacherId() { return request.auth.token.email.split('[.]')[1]; }
-    function byId() {
+    function boss() {
+      return google()
+        && exists(/databases/$(database)/documents/settings/admin)
+        && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid;
+    }
+    // 방 선생님: 로그인 주소가 "t.방코드.여섯글자@bokclass.app" 모양. 방 코드는 숫자 6자리이고 years 아래 문서 이름과 같음
+    function teacherMail(y) {
       return request.auth != null
         && request.auth.token.email != null
-        && request.auth.token.email.matches('^t[.][a-z0-9]{4,16}[.][a-z0-9]{6}@bokclass[.]app$')
-        && exists(/databases/$(database)/documents/teachers/$(teacherId()))
-        && request.auth.uid == get(/databases/$(database)/documents/teachers/$(teacherId())).data.uid;
+        && request.auth.token.email.matches('^t[.][0-9]{6}[.][a-z0-9]{6}@bokclass[.]app$')
+        && request.auth.token.email.split('[.]')[1] == y;
     }
-    function admin() {
-      return byId() || (google()
-        && exists(/databases/$(database)/documents/settings/admin)
-        && request.auth.uid == get(/databases/$(database)/documents/settings/admin).data.uid);
+    // 그 방에 연결된 선생님만. 다른 방 선생님은 안 됨
+    function owner(y) {
+      return teacherMail(y)
+        && exists(/databases/$(database)/documents/teachers/$(y))
+        && request.auth.uid == get(/databases/$(database)/documents/teachers/$(y)).data.uid;
     }
 
-    // 학생: 로그인 주소가 "번호열쇠-학년도-초기화횟수@bokclass.app" 모양
+    // 학생: 로그인 주소가 "번호열쇠-방코드-초기화횟수@bokclass.app" 모양
     function idParts() { return request.auth.token.email.split('[-@]'); }
     function myKey() { return idParts()[0]; }
     function yearDoc(y) { return get(/databases/$(database)/documents/years/$(y)).data; }
-    // 로그인 주소가 이 학년도의 것인지. 등록을 마쳤는지는 student가 slots로 확인함
+    // 로그인 주소가 이 방의 것인지. 등록을 마쳤는지는 student가 slots로 확인함
     function token(y) {
       return request.auth != null
         && request.auth.token.email != null
-        && request.auth.token.email.matches('^[0-9a-f]{20}-[0-9]{4}-[0-9]+@bokclass[.]app$')
+        && request.auth.token.email.matches('^[0-9a-f]{20}-[0-9]{6}-[0-9]+@bokclass[.]app$')
         && idParts()[1] == y;
     }
     function student(y) {
       return token(y)
         && idParts()[2] == string(get(/databases/$(database)/documents/years/$(y)/slots/$(myKey())).data.gen);
     }
-    // 등록은 올해만. 1000은 설치 점검용
+    // 새 학생 등록: 선생님이 '등록 마감'을 누르기 전까지
     function regOpen(y) {
-      return exists(/databases/$(database)/documents/years/$(y))
-        && (y == '1000' || get(/databases/$(database)/documents/settings/now).data.year == y);
+      return exists(/databases/$(database)/documents/years/$(y)) && yearDoc(y).get('lock', false) == false;
     }
     function seatKey(g, c, n) {
       return '000000000000000' + string(g) + (c < 10 ? '0' : '') + string(c) + (n < 10 ? '0' : '') + string(n);
     }
 
-    match /settings/now {
-      allow get: if true;
-      allow write: if admin();
-    }
     match /settings/admin {
       allow get: if google();
       allow create: if google() && request.resource.data.uid == request.auth.uid;
     }
-
-    match /settings/owner {
-      allow read, write: if admin();
+    // 선생님 초대 코드: 전체 관리자만 보고 바꿈
+    match /settings/invite {
+      allow read, write: if boss();
     }
-    // 아이디로 로그인할 때 찾아봄. 만들고 바꾸는 것은 이미 들어온 선생님만
-    match /teachers/{id} {
+
+    // 방 만들기 1: 초대 코드가 맞는지 확인받음. 아무도 고칠 수 없고 전체 관리자만 읽음
+    match /claims/{y} {
+      allow read, delete: if boss();
+      allow create: if teacherMail(y)
+        && !exists(/databases/$(database)/documents/teachers/$(y))
+        && request.resource.data.keys().hasOnly(['uid', 'invite', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.invite == get(/databases/$(database)/documents/settings/invite).data.code;
+    }
+    // 방 만들기 2: 방 문패. 학생이 코드를 넣으면 학년도와 반을 보여 주려고 누구나 하나씩 읽음. 이름은 없음
+    match /teachers/{y} {
+      function plate() {
+        return request.resource.data.keys().hasOnly(['uid', 'n', 'year', 'g', 'c'])
+          && request.resource.data.uid is string && request.resource.data.n is string;
+      }
       allow get: if true;
-      allow create, update, delete: if admin();
+      allow list, delete: if boss();
+      allow create: if teacherMail(y) && plate()
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/claims/$(y)).data.uid == request.auth.uid;
+      allow update: if (owner(y) || boss()) && plate();
     }
 
+    // 방 하나 = years 아래 문서 하나. 방 선생님과 그 방 학생만
     match /years/{y} {
-      allow get: if admin() || student(y);
-      allow list, write: if admin();
+      allow get: if owner(y) || student(y);
+      allow write: if owner(y);
 
       // 명단: 학생이 처음 들어올 때 자기 학년, 반, 번호, 이름을 한 번 등록함. 이름은 선생님과 본인만 봄
       match /roster/{key} {
-        allow get: if admin() || (student(y) && key == myKey());
-        allow list, update, delete: if admin();
-        allow create: if admin()
-          || (student(y) && key == myKey() && regOpen(y)
+        allow get: if owner(y) || (student(y) && key == myKey());
+        allow list, update, delete: if owner(y);
+        allow create: if owner(y)
+          || (student(y) && key == myKey()
               && request.resource.data.keys().hasOnly(['name', 'g', 'c', 'n', 'at'])
               && request.resource.data.name is string
               && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 20
@@ -86,15 +105,15 @@ service cloud.firestore {
       // 번호마다 비번을 만들었는지와 초기화 횟수만 있음. 이름이 없어서 로그인 전에 읽어도 됨
       match /slots/{key} {
         allow get: if true;
-        allow list, delete: if admin();
-        allow create: if admin()
+        allow list, delete: if owner(y);
+        allow create: if owner(y)
           || (token(y) && key == myKey() && regOpen(y)
               && key.matches('^0{15}[1-6][0-9]{4}$')
               && request.resource.data.keys().hasOnly(['gen', 'joined'])
               && request.resource.data.gen is int
               && string(request.resource.data.gen) == idParts()[2]
               && request.resource.data.joined == true);
-        allow update: if admin()
+        allow update: if owner(y)
           || (token(y) && key == myKey()
               && string(resource.data.gen) == idParts()[2]
               && request.resource.data.keys().hasOnly(['gen', 'joined'])
@@ -119,28 +138,28 @@ service cloud.firestore {
             && request.resource.data.text.size() <= 300
             && request.resource.data.at == request.time;
         }
-        allow read: if admin() || (student(y) && resource.data.key == myKey());
-        allow create: if admin() || (mine() && request.resource.data.hidden == false);
-        allow update: if admin()
+        allow read: if owner(y) || (student(y) && resource.data.key == myKey());
+        allow create: if owner(y) || (mine() && request.resource.data.hidden == false);
+        allow update: if owner(y)
           || (mine() && resource.data.key == myKey()
               && request.resource.data.hidden == resource.data.hidden);
-        allow delete: if admin();
+        allow delete: if owner(y);
       }
 
       // 전체 공개본: 선생님이 공개를 켠 동안만 학생이 읽음
       match /shared/{id} {
-        allow get: if admin() || (student(y) && yearDoc(y).showAnswers == true);
-        allow list, write: if admin();
+        allow get: if owner(y) || (student(y) && yearDoc(y).showAnswers == true);
+        allow list, write: if owner(y);
       }
       match /private/{id} {
-        allow read, write: if admin();
+        allow read, write: if owner(y);
       }
 
       // 맞춤법 혼자 학습 기록: 자기 것만 읽고 씀. 지우는 것은 선생님만
       match /spelling/{key} {
-        allow get: if admin() || (student(y) && key == myKey());
-        allow list, delete: if admin();
-        allow create, update: if admin()
+        allow get: if owner(y) || (student(y) && key == myKey());
+        allow list, delete: if owner(y);
+        allow create, update: if owner(y)
           || (student(y) && key == myKey()
               && request.resource.data.keys().hasOnly(['lv', 'w', 't', 'boss', 'n', 'ok', 'v10', 'start', 'cards', 'at'])
               && request.resource.data.cards is number
@@ -149,20 +168,20 @@ service cloud.firestore {
 
       // 맞춤법 랭킹전: 접속 번호를 아는 우리 반 학생만 들어옴
       match /rooms/{code} {
-        allow get: if admin() || student(y);
-        allow list, write: if admin();
+        allow get: if owner(y) || student(y);
+        allow list, write: if owner(y);
         match /ans/{key} {
           function room() { return get(/databases/$(database)/documents/years/$(y)/rooms/$(code)).data; }
           function newAns() { return request.resource.data.a.diff(resource.data.a); }
-          allow get: if admin() || (student(y) && key == myKey());
-          allow list, delete: if admin();
-          allow create: if admin()
+          allow get: if owner(y) || (student(y) && key == myKey());
+          allow list, delete: if owner(y);
+          allow create: if owner(y)
             || (student(y) && key == myKey()
                 && room().state in ['wait', 'q', 'show']
                 && request.resource.data.keys().hasOnly(['a'])
                 && request.resource.data.a.size() == 0);
           // 지금 나온 문제에 한 번만 답할 수 있고, 낸 답은 못 바꿈
-          allow update: if admin()
+          allow update: if owner(y)
             || (student(y) && key == myKey()
                 && room().state == 'q'
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a'])
@@ -174,14 +193,14 @@ service cloud.firestore {
       }
       // 대결과 랭킹전 결과: 전체 순위는 선생님만 봄
       match /games/{id} {
-        allow read, write: if admin();
+        allow read, write: if owner(y);
       }
     }
 
-    // 소개장: 공개한 것만 누구나 읽음
+    // 소개장: 방 코드를 알면 공개한 것만 읽음. 모든 방의 목록은 볼 수 없음
     match /intros/{y} {
-      allow read: if resource.data.public == true || admin();
-      allow write: if admin();
+      allow get: if owner(y) || resource.data.public == true;
+      allow write: if owner(y);
     }
   }
 }

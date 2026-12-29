@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 선생님을 소개합니다</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=15">
+<link rel="stylesheet" href="../shared/style.css?v=16">
 <style>
 .notice{font-size:19px;line-height:1.85;white-space:pre-wrap}.notice::first-line{font-weight:700;font-size:23px}
 .top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--line);padding:12px 0;margin:0 0 20px;display:flex;gap:14px;align-items:center}.top b{font:24px 'Do Hyeon',sans-serif;white-space:nowrap}
@@ -24,8 +24,8 @@ body{background:#fff4cf radial-gradient(#ffe08a 2.5px,transparent 3px) 0 0/30px 
 <div class="bar"><b>우리 선생님을 소개합니다</b><span id="who"></span><a class="btn sm" href="../" style="color:var(--ink)">첫 화면</a></div>
 <main class="narrow" id="m"><p>여는 중이에요…</p></main>
 <script type="module">
-import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText, partsOf, fillForm, formOf, isOpen, questionsOf } from '../shared/app.js?v=15';
-import { poster, studentPoster, isHero, needOf, POWERS } from '../shared/poster.js?v=15';
+import { $, esc, A, F, auth, at, ready, me, whenAuth, local, toast, errMsg, countText, partsOf, fillForm, formOf, isOpen, questionsOf } from '../shared/app.js?v=16';
+import { poster, studentPoster, isHero, needOf, POWERS } from '../shared/poster.js?v=16';
 const m = $('#m'), S = { mine: {}, has: {}, b: {}, st: {}, view: 'form' };      // mine: 저장된 글과 칸, has: 서버에 문서가 있는지, b: 지금 칸에 적힌 것, st: 저장 상태
 const home = () => location.replace('../?go=teacher');
 const Q = () => questionsOf(S.year), done = () => Q().filter(q => S.mine[q.id]).length;
@@ -148,8 +148,6 @@ async function drawWall() {
   await whenAuth(); S.me = me(); if (!S.me) return home();
   $('#who').textContent = local.get('name') || '';
   try {
-    const now = (await F.getDoc(at.now())).data();
-    if (!now || now.year !== S.me.year) { await A.signOut(auth); return home(); }
     const [y, a] = await Promise.all([F.getDoc(at.year(S.me.year)), F.getDocs(F.query(at.answers(S.me.year), F.where('key', '==', S.me.key)))]);
     S.year = y.data(); const B = {}; a.forEach(d => { const v = d.data(); S.has[v.q] = true; B[v.q] = v; });
     for (const q of Q()) if (B[q.id]?.b?.length === needOf(q)) S.mine[q.id] = { text: B[q.id].text, b: B[q.id].b };      // 예전 서식으로 쓴 글은 새로 씀

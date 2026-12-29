@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>선생님 소개장</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../shared/style.css?v=15">
+<link rel="stylesheet" href="../shared/style.css?v=16">
 </head><body><div class="bar"><b>선생님 소개장</b><a class="btn sm" href="../" style="color:var(--ink)">첫 화면</a></div>
-<main><div class="row" id="ys" style="margin-bottom:18px"></div><div id="m"><p>여는 중이에요…</p></div></main>
+<main><div id="m"><p>여는 중이에요…</p></div></main>
 <script type="module">
-import { $, esc, F, db, ready, errMsg } from '../shared/app.js?v=15';
-import { introHTML } from '../shared/poster.js?v=15';
-const m = $('#m');
+import { $, esc, F, at, ready, whenAuth, me, local, toast, errMsg, isCode } from '../shared/app.js?v=16';
+import { introHTML } from '../shared/poster.js?v=16';
+const m = $('#m'), url = new URLSearchParams(location.search).get('r') || '';
+const pic = '<div style="border-radius:18px;overflow:hidden;margin-bottom:20px"><img src="../img/door.webp?v=16" width="1000" height="926" alt="" style="display:block;width:340px;max-width:100%;height:auto;margin:0 auto"></div>';
+const ask = v => {
+  m.innerHTML = `<form class="card" id="f" style="max-width:460px;margin:0 auto">${pic}<h1 style="font-size:34px">어느 방 소개장을 볼까요?</h1><label for="rc">방 코드 (숫자 6자리)</label><input id="rc" class="codein" inputmode="numeric" maxlength="8" required autocomplete="off" value="${esc(v)}"><div class="row" style="margin-top:16px"><button class="btn pri grow">소개장 보기</button></div></form>`;
+  $('#f').onsubmit = e => { e.preventDefault(); const c = $('#rc').value.replace(/\D/g, ''); if (!isCode(c)) return toast('방 코드는 숫자 6자리예요', true); location.href = `./?r=${c}`; };
+};
 (async () => {
   if (!ready) return location.replace('../');
   try {
-    const r = await F.getDocs(F.query(F.collection(db, 'intros'), F.where('public', '==', true)));
-    const L = r.docs.map(d => d.data()).sort((a, b) => b.year - a.year);
-    if (!L.length) { m.innerHTML = `<div style="max-width:420px;margin:0 auto;text-align:center"><div style="border-radius:18px;overflow:hidden;margin-bottom:20px"><img src="../img/door.webp?v=15" width="1000" height="926" alt="" style="display:block;width:340px;max-width:100%;height:auto;margin:0 auto"></div><h1>준비 중이에요</h1><p style="margin-top:12px">선배들이 열심히 쓰고 있어요.</p></div>`; return; }
-    const show = i => { m.innerHTML = introHTML(L[i]); $('#ys').innerHTML = L.length > 1 ? L.map((d, j) => `<button class="btn sm ${i === j ? 'on' : ''}" data-j="${j}">${esc(d.year)}학년도</button>`).join('') : ''; $('#ys').querySelectorAll('button').forEach(b => b.onclick = () => show(+b.dataset.j)); };
-    show(0);
+    await whenAuth(); if (!isCode(url)) return ask(me()?.year || local.get('room') || '');
+    let d = null; try { d = (await F.getDoc(at.intro(url))).data(); } catch (x) { if (x.code !== 'permission-denied') throw x; }      // 공개 전이면 거절됨
+    m.innerHTML = d?.public ? introHTML(d) : `<div style="max-width:420px;margin:0 auto;text-align:center">${pic}<h1>준비 중이에요</h1><p style="margin:12px 0 18px">아직 공개하지 않은 소개장이에요.</p><a class="btn" href="./">다른 방 코드 넣기</a></div>`;
   } catch (x) { m.innerHTML = `<h1>열지 못했어요</h1><p>${esc(errMsg(x))}</p>`; }
 })();
 </script></body></html>
